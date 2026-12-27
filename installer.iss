@@ -6,7 +6,7 @@
 
 [Setup]
 AppName=Acer Fan Controller
-AppVersion=0.1.2
+AppVersion=0.1.3
 DefaultDirName={autopf}\AcerFanController
 ; A SYSTEM program must not sit where normal users can change files, so there is no choice of folder.
 DisableDirPage=yes
