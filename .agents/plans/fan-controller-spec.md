@@ -158,7 +158,7 @@ Built-in presets: Light 30 %, Medium 50 %, Strong 70 %, Maximum 100 %. The ASUS 
 
 ConsoleTemplate shell, no sign-in, same navigation style as the ASUS app: Fans, Presets, Settings, MCP, Hardware.
 
-- **Fans:** CPU and GPU temperature, and RPM of each fan with "Automatic" or "+50 %". Curve and sliders say "Extra speed" and move in steps of 10; 10 and 20 snap to 30. A line explains that 0 % is Acer's own speed, so the app cannot make fans quieter than that. The history chart shows both temperatures. The window program records the last 10 minutes (`history.py`) and sends the page nothing while it is minimized or in the tray; the page gets the whole history when it is shown.
+- **Fans:** CPU and GPU temperature, and RPM of each fan with "Automatic" or "+50 %". Curve and sliders say "Extra speed" and move in steps of 10; 10 and 20 snap to 30. A line explains that 0 % is Acer's own speed, so the app cannot make fans quieter than that. One graph shows temperatures (left scale) and fan speeds (right scale), each line in its own colour, with the toggles below it. It zooms from 30 seconds to 1 hour. The window program records the last hour, at most one reading a second (`history.py`) and sends the page nothing while it is minimized or in the tray; the page gets the whole history when it is shown.
 - **Presets, Settings, MCP:** as in the ASUS app, with the new wording.
 - **Hardware (new, read-only):** laptop model, BIOS version, sensors found, raw answers, fan modes, and the performance mode Acer's software left behind. A Copy button copies it as text. It holds no serial number, user name or PC name.
 

@@ -1,3 +1,4 @@
+import { DEMO_HISTORY } from './demo-history'
 import { DEFAULT_GAUGE } from '../gauge/gauge-colors'
 import type { Api, AppState, EngineState, Events, HardwareReport, Mcp, Preset, Settings } from './api'
 import { ApiError } from './host'
@@ -63,7 +64,7 @@ export function demoApi(delay = 150, sample = (new URLSearchParams(location.sear
 
   return {
     getState: async () => { await wait(); return state() },
-    getHistory: async () => { await wait(); return [] },
+    getHistory: async () => { await wait(); return engine.ready ? DEMO_HISTORY : [] },
     getReport: async () => { await wait(); if (sample === 'missing') throw new ApiError('offline', 'The fan engine is not running.'); return sample === 'starting' ? { ...REPORT, model: 'Another laptop', fans: [], answers: [], performanceMode: '', error: engine.error } : REPORT },
     setMode: async (mode) => { await reach(); show({ mode, preset: null, fans: engine.fans.map((fan) => ({ ...fan, pct: mode === 'automatic' ? null : 0, rpm: AUTO_RPM })) }) },
     setSpeed: async (fan, pct) => { await reach(); run(engine.fans.map((one, n) => n === fan ? pct : one.pct), null) },
