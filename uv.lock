@@ -11,7 +11,7 @@ resolution-markers = [
 
 [[package]]
 name = "acerfancontroller"
-version = "0.1.3"
+version = "0.1.4"
 source = { virtual = "." }
 default-groups = ["dev", "lint"]
 dependencies = [
