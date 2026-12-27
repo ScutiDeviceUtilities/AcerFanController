@@ -3,16 +3,17 @@ import json
 import pytest
 
 from acerfancontrol.config import AppConfig, load_config, save_config
-from acerfancontrol.engine.keyboard_light import dimmed, range_at
+from acerfancontrol.engine.keyboard_light import blended, dimmed, range_at
 from acerfancontrol.hardware import protocol
 from acerfancontrol.hardware.keyboard import AcerKeyboard
 from acerfancontrol.hardware.protocol import FanControlError
-from acerfancontrol.lighting import DEFAULT_RANGES, Lighting, saved_lighting
+from acerfancontrol.lighting import DEFAULT_GAUGE, DEFAULT_RANGES, Lighting, saved_lighting
 from test_engine import Rig
 
 BLUE, GREEN, RED = (0, 0, 255), (0, 255, 0), (255, 0, 0)
 RANGES = [[0, "#0000ff"], [50, "#00ff00"], [65, "#ffff00"], [75, "#ff8000"], [85, "#ff0000"]]
-LIGHT = {"enabled": True, "source": "cpu", "transition": False, "brightness": 100, "ranges": RANGES}
+LIGHT = {"enabled": True, "source": "cpu", "transition": False, "brightness": 100, "own": True, "ranges": RANGES,
+         "gauge": [[50, "#00ff00"], [70, "#ff0000"]]}
 
 
 @pytest.fixture
@@ -42,6 +43,15 @@ def test_the_colour_follows_the_cpu(lit):
     assert rig.keyboard.calls[2:] == [GREEN, RED]
 
 
+def test_the_number_of_colours_can_change(lit):
+    rig = lit(temp=90)
+    rig.do("set_lighting", **{**LIGHT, "ranges": [[0, "#0000ff"], [70, "#00ff00"]]})
+    rig.poll()
+    rig.do("set_lighting", **{**LIGHT, "ranges": [[n * 10, "#ff0000"] for n in range(8)]})
+    rig.poll()
+    assert rig.keyboard.calls == ["on", RED, GREEN, RED]
+
+
 def test_the_gpu_can_lead_and_is_cold_while_off(lit):
     rig = lit(temp=90, gpu=55, source="gpu")
     rig.fans.gpu = None
@@ -65,6 +75,24 @@ def test_a_smooth_change_takes_one_second(lit):
     rig.now += 0.5
     assert rig.engine.step() == pytest.approx(1.0)  # only the next poll is left
     assert rig.keyboard.calls[-1] == GREEN
+
+
+def test_the_keyboard_can_have_the_colours_of_the_gauges(lit):
+    rig = lit(own=False, transition=True)
+    assert rig.keyboard.calls == ["on", GREEN]
+    rig.poll(temp=52)  # a small step needs no fade
+    assert rig.keyboard.calls[2:] == [(26, 230, 0)]
+    rig.fans.temp = 90
+    rig.now += 2
+    assert rig.engine.step() == pytest.approx(0.1)
+    assert blended([(50, "#00ff00"), (70, "#ff0000")], 60, 50) == (64, 64, 0)
+    assert [blended(DEFAULT_GAUGE, temp, 100) for temp in (0, 100)] == [(0, 208, 96), RED]
+
+
+def test_changed_ranges_of_an_older_version_stay_in_use():
+    assert saved_lighting({"ranges": RANGES}).own is True
+    assert saved_lighting({"ranges": [list(one) for one in DEFAULT_RANGES]}).own is False
+    assert saved_lighting({"ranges": RANGES, "own": False}).own is False
 
 
 def test_brightness_shows_at_once(lit):
@@ -97,7 +125,7 @@ def test_a_broken_keyboard_never_touches_the_fans(lit):
 
 def test_settings_are_kept_and_broken_ones_replaced(tmp_path):
     path = tmp_path / "config.json"
-    config = AppConfig(lighting=Lighting(True, "gpu", False, 30, [tuple(one) for one in RANGES]))
+    config = AppConfig(lighting=Lighting(True, "gpu", False, 30, True, [tuple(one) for one in RANGES]))
     save_config(path, config)
     loaded = load_config(path).lighting
     assert (loaded.source, loaded.brightness, [list(one) for one in loaded.ranges]) == ("gpu", 30, RANGES)

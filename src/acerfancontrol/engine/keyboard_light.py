@@ -16,6 +16,8 @@ FRAME_S = 0.1
 RETRY_S = 30.0
 # Cooler than the start of a range by this much before it ends, so the colour does not flicker at the edge.
 FALL_C = 2
+# A smaller step of colour looks smooth without a fade, and saves many calls to the firmware.
+SMALL_STEP = 40
 
 
 class Keyboard(Protocol):
@@ -41,6 +43,14 @@ def mixed(start: Color, goal: Color, share: float) -> Color:
     return red, green, blue
 
 
+def blended(colors: list[tuple[int, str]], temp: int, brightness: int) -> Color:
+    """The colour of the gauges at a temperature."""
+    for (low, cool), (high, warm) in zip(colors, colors[1:], strict=False):
+        if temp < high:
+            return mixed(dimmed(cool, brightness), dimmed(warm, brightness), max(0.0, (temp - low) / (high - low)))
+    return dimmed(colors[-1][1], brightness)
+
+
 class KeyboardLight:
     def __init__(self, keyboard: Keyboard, clock: Callable[[], float]) -> None:
         self._keyboard = keyboard
@@ -63,12 +73,19 @@ class KeyboardLight:
 
     def follow(self, light: Lighting, temp: int, changed: bool = False) -> None:
         """`changed`: the user changed a setting, which shows at once."""
-        self._range = range_at(light.ranges, temp, None if changed else self._range)
-        goal = dimmed(light.ranges[self._range][1], light.brightness)
+        if light.own:
+            self._range = range_at(light.ranges, temp, None if changed else self._range)
+            goal = dimmed(light.ranges[self._range][1], light.brightness)
+        else:
+            goal = blended(light.gauge, temp, light.brightness)
         if goal == self._goal:
             return
         self._goal = goal
-        self._start = self._shown if light.transition and not changed and self._shown else goal
+        self._start = goal
+        if light.transition and not changed and self._shown:
+            step = max(abs(a - b) for a, b in zip(self._shown, goal, strict=True))
+            if light.own or step > SMALL_STEP:
+                self._start = self._shown
         self._since = self._clock()
 
     def step(self) -> float:

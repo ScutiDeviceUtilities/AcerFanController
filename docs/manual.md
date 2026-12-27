@@ -48,8 +48,12 @@ Stay at the laptop, start with it idle, and stop at the first wrong result.
 
 ## Keyboard light
 
-The Keyboard page colours the keyboard by the temperature of the CPU or the GPU. It is off at first. You can choose the
-colour and first temperature of each range, the brightness, and whether colours fade. It needs a four-zone RGB keyboard.
+The Keyboard page colours the keyboard by the temperature of the CPU or the GPU. It is off at first. Choose one of two:
+
+- **Same as the gauges:** the blended colour that the dial shows at this temperature. Change the colours in Settings.
+- **My own colours:** 2 to 8 colours, and where each one starts.
+
+You can also set the brightness and whether colours fade. It needs a four-zone RGB keyboard.
 After you turn it off, the keyboard keeps its last colour.
 
 ## NitroSense key

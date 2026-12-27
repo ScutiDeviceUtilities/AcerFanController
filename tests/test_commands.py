@@ -28,7 +28,8 @@ class FakeEngine:
         return future
 
 
-LIGHT = {"enabled": True, "source": "cpu", "transition": True, "brightness": 80,
+LIGHT = {"enabled": True, "source": "cpu", "transition": True, "brightness": 80, "own": False,
+         "gauge": [[40, "#00d060"], [90, "#ff0000"]],
          "ranges": [[0, "#0050ff"], [50, "#00ff40"], [65, "#ffd000"], [75, "#ff5000"], [100, "#FF0000"]]}
 GOOD = [
     ("set_lighting", LIGHT),
@@ -48,11 +49,15 @@ BAD = [
     ("set_lighting", {**LIGHT, "enabled": 1}),
     ("set_lighting", {**LIGHT, "source": ["cpu"]}),
     ("set_lighting", {**LIGHT, "brightness": 101}),
-    ("set_lighting", {**LIGHT, "ranges": LIGHT["ranges"][:4]}),
+    ("set_lighting", {**LIGHT, "ranges": LIGHT["ranges"][:1]}),
+    ("set_lighting", {**LIGHT, "ranges": [[n, "#0050ff"] for n in range(9)]}),
     ("set_lighting", {**LIGHT, "ranges": [[1, "#0050ff"], *LIGHT["ranges"][1:]]}),
     ("set_lighting", {**LIGHT, "ranges": [*LIGHT["ranges"][:4], [75, "#ff0000"]]}),
     ("set_lighting", {**LIGHT, "ranges": [*LIGHT["ranges"][:4], [85, "#ff00001"]]}),
     ("set_lighting", {**LIGHT, "ranges": [*LIGHT["ranges"][:4], 7]}),
+    ("set_lighting", {**LIGHT, "own": 1}),
+    ("set_lighting", {**LIGHT, "gauge": [[40, "#00d060"], [40, "#ff0000"]]}),
+    ("set_lighting", {**LIGHT, "gauge": [[40, "#00d060"], [101, "#ff0000"]]}),
     ("nope", {}),
     (None, {}),
     ("set_mode", {"mode": "manual"}),

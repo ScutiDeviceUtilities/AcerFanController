@@ -26,14 +26,14 @@ const shown = (lines: TimeLine[]) => lines.filter(({ id }) => !hidden.value.incl
 </script>
 
 <template>
-  <div class="grid wide history">
-    <ChartPanel title="Temperature" icon="pulse" note="Last 10 minutes" :empty="!history.length">
+  <div class="history">
+    <ChartPanel class="at-heat" title="Temperature" icon="pulse" note="Last 10 minutes" :empty="!history.length">
       <div class="lines">
         <LineToggles v-model:hidden="hidden" :lines="temperature" />
         <PowerChart label="Temperature" :lines="shown(temperature)" :span="KEEP_S" :interval="interval" :format="celsius" :least="100" />
       </div>
     </ChartPanel>
-    <ChartPanel title="Fan speed" icon="fan" note="Last 10 minutes" :empty="!history.length">
+    <ChartPanel class="at-speed" title="Fan speed" icon="fan" note="Last 10 minutes" :empty="!history.length">
       <div class="lines">
         <LineToggles v-if="fans.length > 1" v-model:hidden="hidden" :lines="fans" />
         <PowerChart label="Fan speed" :lines="shown(fans)" :span="KEEP_S" :interval="interval" :format="rpm" :least="1000" />
@@ -43,6 +43,7 @@ const shown = (lines: TimeLine[]) => lines.filter(({ id }) => !hidden.value.incl
 </template>
 
 <style scoped>
-.history { align-items: stretch; }
+/* The page places the two graphs. */
+.history { display: contents; }
 .lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
 </style>

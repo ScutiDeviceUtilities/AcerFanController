@@ -18,7 +18,11 @@ export interface Lighting {
   /** Fades from one colour to the next. */
   transition: boolean
   brightness: number
+  /** The keyboard has its own ranges, not the colours of the gauges. */
+  own: boolean
   ranges: LightRange[]
+  /** The colours of the gauges, each pure at its temperature and blended in between. */
+  gauge: LightRange[]
   /** Why the keyboard did not take the colour. */
   error: string
 }

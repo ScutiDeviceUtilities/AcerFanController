@@ -136,8 +136,10 @@ In Automatic (Default) the app adds no heat rule. The firmware is in charge.
 | No Acer interface on this PC | the engine stays idle and the window says why |
 
 ### 4.5 Keyboard light
-- Off at first. Follows the CPU (default) or the GPU, through five ranges with a colour and a first temperature each.
-- A cooler range starts 2 °C below the edge. A GPU that is off counts as cold.
+- Off at first. Follows the CPU (default) or the GPU. A GPU that is off counts as cold.
+- Same as the gauges (default): the colour of the dial at this temperature, blended between 2 to 8 gauge colours. A small step of colour has no fade.
+- My own colours: 2 to 8 ranges (five at first) with a colour and a first temperature each. A cooler range starts 2 °C below the edge.
+- A config from before the gauge colours keeps its own ranges if the user had changed them.
 - With smooth changes on, a new range fades in over one second, in steps of 0.1 s. A changed setting shows at once.
 - Sent again after sleep. A failure is shown on the Keyboard page, tried again after 30 seconds, and never changes the fans.
 - When it is turned off or the engine stops, the keyboard keeps its last colour.
@@ -146,7 +148,7 @@ In Automatic (Default) the app adds no heat rule. The firmware is in charge.
 
 Each fan in the state has `name`, `rpm` and `pct` (`null` when the firmware controls it). The state has `cpuTemp`, `gpuTemp` (`null` when the GPU is off) and `temp`, the hotter one. The ASUS field `estimated` goes away.
 
-Settings: presets, curve, last mode, read interval (500 to 10000 ms, default 2000) and highest RPM (default 6000, used only for the ring on the Fans page).
+Settings: presets, curve, last mode, read interval (500 to 10000 ms, default 2000) and highest RPM (default 6000, used only for the dial on the Fans page). The gauge colours (green 50, yellow 65, orange 75, red 85 °C at first) are stored with the keyboard light.
 
 Built-in presets: Light 30 %, Medium 50 %, Strong 70 %, Maximum 100 %. The ASUS names Performance and Turbo are not used, because Acer uses them for its overclocking modes.
 
