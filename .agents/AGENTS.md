@@ -17,4 +17,5 @@ Fan controller for the Acer Nitro 5. The design is in `.agents/plans/fan-control
 
 ## Releases
 - Every release has an installer and a portable ZIP, each with a `.sha256` file.
+- The release text is `.github/release-notes.md` plus the changelog of GitHub. Keep it equal to `docs/manual.md`, and remove its "not yet tested" line after the first good run on an Acer.
 - Settings stay in one JSON file: the user approved this exception to the database rule on 2026-12-27.
