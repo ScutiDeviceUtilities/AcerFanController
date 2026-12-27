@@ -10,7 +10,7 @@ src/acerfancontrol/
   hardware/wmi.py       the only place that calls the firmware
   hardware/fans.py      finds, reads and sets the fans, hands them back
   hardware/keyboard.py  sets the keyboard colour
-  engine/               loop, commands, pipe server, heat guard, keyboard light (no Qt)
+  engine/               loop, commands, pipe server, keyboard light (no Qt)
   curve.py              temperature to extra speed
   agents/               MCP server (same files as in TapoControl and AsusFanController)
   web/, tray.py, main.py, ...  the window program

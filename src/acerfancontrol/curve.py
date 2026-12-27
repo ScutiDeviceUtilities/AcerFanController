@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
 
 from .hardware.protocol import LEAST_EXTRA, STEP, extra_step
+
+# A processor jumps by 30 C for a second or two. The average of this time decides, not one reading.
+AVERAGE_S = 6.0
+# The fans keep the highest speed that was wanted in this time.
+HOLD_S = 30.0
+# Then they slow down by one step at a time.
+FALL_EVERY_S = 3.0
 
 
 @dataclass
@@ -27,27 +35,31 @@ class FanCurve:
 
 
 class CurveController:
-    """Rises at once. Falls only after `sustain` lower readings in a row, then one step per reading. From
-    `critical_temp` the fans run at 100 %, whatever the curve says."""
+    """Follows the average temperature. Rises at once, and falls slowly after a hold. Counts seconds, not readings,
+    so the read interval does not change how the fans behave."""
 
-    def __init__(self, curve: FanCurve, sustain: int = 2, critical_temp: float = 90) -> None:
+    def __init__(self, curve: FanCurve) -> None:
         self.curve = curve
-        self.critical_temp = critical_temp
-        self._sustain = sustain
         self._last: int | None = None
-        self._lower_readings = 0
+        self._changed_at = 0.0
+        self._temps: deque[tuple[float, float]] = deque()
+        self._wanted: deque[tuple[float, float]] = deque()
 
-    def next_speed(self, temp: float) -> int | None:
+    def next_speed(self, temp: float, now: float) -> int | None:
         """The new speed, or None when it stays."""
-        target = 100 if temp >= self.critical_temp else self._target(self.curve.interpolate(temp))
-        if self._last is None or target >= self._last:
-            self._lower_readings = 0
-            return None if target == self._last else self._apply(target)
-        self._lower_readings += 1
-        if self._lower_readings < self._sustain:
+        _add(self._temps, now, temp, AVERAGE_S)
+        average = sum(value for _, value in self._temps) / len(self._temps)
+        _add(self._wanted, now, self.curve.interpolate(average), HOLD_S)
+        target = self._target(max(value for _, value in self._wanted))
+        if target == self._last:
             return None
-        lower = max(target, self._last - STEP)
-        return self._apply(lower if lower >= LEAST_EXTRA else target)
+        if self._last is not None and target < self._last:
+            if now - self._changed_at < FALL_EVERY_S:
+                return None
+            lower = max(target, self._last - STEP)
+            target = lower if lower >= LEAST_EXTRA else target
+        self._last, self._changed_at = target, now
+        return target
 
     def _target(self, wanted: float) -> int:
         """Rounding alone would switch up and down around the middle of a step, so a fall needs a whole step."""
@@ -58,6 +70,8 @@ class CurveController:
             return self._last
         return max(target, LEAST_EXTRA) if wanted > 0 else target
 
-    def _apply(self, speed: int) -> int:
-        self._last = speed
-        return speed
+
+def _add(values: deque[tuple[float, float]], now: float, value: float, keep_s: float) -> None:
+    values.append((now, value))
+    while values[0][0] <= now - keep_s:
+        values.popleft()

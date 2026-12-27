@@ -42,6 +42,8 @@ On the AN515-57 the percentage is not a speed. It is extra speed above the firmw
 
 On a few other Acer models the percentage is the fan's real speed. There, a low number could run a fan slower than Auto. OpenSense lists no Nitro 5 among them, but it has not reviewed every Nitro 5. Section 4.2 is safe for both kinds.
 
+Measured on the AN515-58 on 2026-12-27: +50 % gives about 5000 RPM on both fans at 42 °C, so here too it is extra speed.
+
 ### 2.3 Other facts used
 - The GPU temperature reads 0 while the GPU is off. After sleep it can stay 0 with the GPU on.
 - Acer's quiet mode may ignore custom fan speeds.
@@ -117,9 +119,9 @@ Default curve: 60 °C 0 %, 75 °C 50 %, 85 °C 100 %.
 - Custom and Max are sent again every 30 seconds and after sleep.
 
 ### 4.3 Heat rules
-- In Override, both fans run at 100 % from 90 °C on either chip, whatever the curve says.
-- In Manual, both fans run at 100 % from 90 °C until both chips are below 80 °C.
-- Rising heat acts at once. Falling speed waits two readings, then drops 10 % at a time.
+- The app never goes above the speed the user chose. Until 0.1.7 it forced 100 % from 90 °C; the user had that removed on 2026-12-27. The value is extra speed over the firmware's own, so Acer's cooling stays, and the processor limits itself.
+- The curve follows the average temperature of the last 6 seconds, because a processor jumps by 30 °C for a second or two.
+- A rise acts at once. The fans then keep the highest speed wanted in the last 30 seconds, and fall by 10 % every 3 seconds. These are seconds and not readings, so the read interval changes nothing.
 - A GPU reading of 0 means the GPU is off, and the CPU decides alone. After sleep this can hide a hot GPU until the reading returns.
 
 In Automatic (Default) the app adds no heat rule. The firmware is in charge.
@@ -184,7 +186,7 @@ OpenSense and the kernel driver are both GPL. We use the interface facts and wri
 | `test_protocol.py` | every input and answer in 2.1, with the example values |
 | `test_fans.py`, with a fake firmware | finding fans, GPU off, steps, order of calls, hand-back, errors |
 | `test_wmi.py` | the fixed list refuses `SetGamingMiscSetting`; one harmless call to a standard Windows WMI class shows the call method works |
-| `test_engine.py`, `test_curve.py` | hotter chip, heat rules, repeat every 30 seconds, fallback |
+| `test_engine.py`, `test_curve.py` | hotter chip, chosen speed kept at any heat, no hunting, repeat every 30 seconds, fallback |
 | Copied tests for commands, pipe, settings and MCP, adjusted | the copied parts still work |
 | Page tests | snapping, extra-speed texts, hardware report |
 

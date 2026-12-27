@@ -34,12 +34,12 @@ export function demoApi(delay = 150, sample = (new URLSearchParams(location.sear
   let engine: EngineState = {
     ready: true, error: '', mode: 'automatic', preset: null, temp: 58, cpuTemp: 58, gpuTemp: 52,
     fans: [{ name: 'CPU fan', rpm: AUTO_RPM, pct: null }, { name: 'GPU fan', rpm: AUTO_RPM, pct: null }],
-    heatGuard: false, curve: [[60, 0], [75, 50], [85, 100]], presets: [...builtin, { name: 'Late evening', speeds: [40, 30], builtin: false }],
+    curve: [[60, 0], [75, 50], [85, 100]], presets: [...builtin, { name: 'Late evening', speeds: [40, 30], builtin: false }],
     pollMs: 2000, maxRpm: 6000,
     lighting: { enabled: true, source: 'cpu', transition: true, brightness: 80, own: false, gauge: DEFAULT_GAUGE, ranges: [[0, '#0050ff'], [50, '#00ff40'], [65, '#ffd000'], [75, '#ff5000'], [85, '#ff0000']], error: '' },
   }
   if (sample === 'starting') engine = { ...engine, ready: false, error: 'This PC has no Acer gaming firmware, so its fans can\'t be controlled.', temp: null, cpuTemp: null, gpuTemp: null, fans: [], presets: [] }
-  if (sample === 'hot') engine = { ...engine, mode: 'manual', temp: 92, cpuTemp: 84, gpuTemp: 92, heatGuard: true, fans: engine.fans.map((fan) => ({ ...fan, rpm: MAX_RPM, pct: 100 })) }
+  if (sample === 'hot') engine = { ...engine, mode: 'manual', temp: 92, cpuTemp: 84, gpuTemp: 92 }
   let settings: Settings = { autostart: true }
 
   const state = (): AppState => ({ engine: sample === 'missing' ? null : engine })

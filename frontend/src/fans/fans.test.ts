@@ -97,8 +97,6 @@ test('a slider keeps the user\'s value until the engine has caught up', async ()
   vi.advanceTimersByTime(1600)
   await page.setProps({ engine: { ...engine, fans: engine.fans.map((fan) => ({ ...fan, pct: 30 })) } })
   expect(slider.element.value).toBe('1')
-  await page.setProps({ engine: { ...engine, heatGuard: true, fans: engine.fans.map((fan) => ({ ...fan, pct: 100 })) } })
-  expect(slider.element.value).toBe('1')
   page.unmount()
 })
 

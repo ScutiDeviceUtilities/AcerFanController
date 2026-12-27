@@ -43,7 +43,6 @@ def build_tools(fans: FanState, methods: dict[str, Callable]) -> list[Category]:
         return {
             "ready": now["ready"], "message": now["error"], "mode": now["mode"], "preset": now["preset"],
             "cpu_temp_c": now["cpuTemp"], "gpu_temp_c": now["gpuTemp"],
-            "too_hot_all_fans_at_full_speed": now["heatGuard"],
             "fans": [
                 {"fan": number, "name": fan["name"], "rpm": fan["rpm"], "extra_percent": fan["pct"]}
                 for number, fan in enumerate(now["fans"])

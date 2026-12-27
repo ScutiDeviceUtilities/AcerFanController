@@ -19,7 +19,6 @@ from ..config import Mode
 from ..hardware.fans import Reading
 from ..hardware.protocol import FanControlError, extra_step
 from ..lighting import Lighting
-from .heat_guard import HeatGuard
 from .jobs import JobQueue
 from .keyboard_light import Keyboard, KeyboardLight
 from .settings import EngineSettings
@@ -71,7 +70,6 @@ class FanEngine:
         self._pending: dict[int, int] = {}  # newest % per fan, not sent yet
         self._auto_due = True  # set_auto still has to succeed
         self._curve = self._settings.new_curve()
-        self._guard = HeatGuard()
         self._light = KeyboardLight(keyboard, clock)
         self._failed_polls = 0
         self._error = ""  # cleared by the next good poll
@@ -232,17 +230,10 @@ class FanEngine:
 
     def _control(self, temp: int) -> None:
         if self._mode == Mode.CUSTOM:
-            speed = self._curve.next_speed(temp)
+            speed = self._curve.next_speed(temp, self._clock())
             if speed is not None:
-                if temp >= self._curve.critical_temp:
-                    log.warning("Critical temperature %d C: fans forced to 100%%", temp)
                 for fan in range(len(self._rpms)):
                     self._want(fan, speed)
-        elif self._mode == Mode.MANUAL:
-            was_active = self._guard.active
-            if self._guard.update(temp) != was_active:
-                log.warning("Heat guard %s at %d C", "off" if was_active else "on", temp)
-                self._resend()
 
     def _follow_heat(self, changed: bool = False) -> None:
         light, now = self._settings.config.lighting, self._reading
@@ -255,18 +246,13 @@ class FanEngine:
     def _resend(self) -> None:
         if self._mode == Mode.CUSTOM:
             self._curve = self._settings.new_curve()
-        elif self._guard.active:
-            self._pending = {fan: 100 for fan in range(len(self._rpms))}
         elif self._mode == Mode.MANUAL:
             self._pending = dict(self._targets)
-            # A fan the user never set belongs to the firmware again after the guard.
-            self._auto_due = self._auto_due or len(self._targets) < len(self._rpms)
 
     def _repeat(self) -> None:
         self._next_repeat = self._clock() + REPEAT_S
         if self._mode != Mode.AUTOMATIC:
-            speeds = {fan: 100 for fan in range(len(self._rpms))} if self._guard.active else self._targets
-            self._pending = speeds | self._pending
+            self._pending = self._targets | self._pending
 
     def _send(self) -> bool:
         if self._auto_due:
@@ -292,13 +278,10 @@ class FanEngine:
             raise ValueError("unknown fan")
         pct = extra_step(pct)
         self._targets[fan] = pct
-        if not self._guard.active:
-            self._pending[fan] = pct
+        self._pending[fan] = pct
 
     def _switch(self, mode: Mode, preset: str | None = None) -> None:
         log.info("Mode: %s%s", mode.value, " (preset)" if preset else "")
-        if mode != Mode.MANUAL:
-            self._guard.reset()
         self._mode = mode
         self._preset = preset
         self._notice = ""
@@ -389,7 +372,6 @@ class FanEngine:
             "cpuTemp": now.cpu_temp if now else None,
             "gpuTemp": now.gpu_temp if now else None,
             "fans": [self._fan_state(fan, rpm) for fan, rpm in enumerate(self._rpms)],
-            "heatGuard": self._guard.active,
             "curve": [[temp, speed] for temp, speed in self._settings.config.curve_points],
             "presets": [
                 {"name": p.name, "speeds": [p.speeds.get(fan, 0) for fan in range(count)], "builtin": p.builtin}
@@ -402,4 +384,4 @@ class FanEngine:
 
     def _fan_state(self, fan: int, rpm: int) -> dict[str, Any]:
         """`pct` is the extra speed; None while the firmware alone controls the fan."""
-        return {"name": self._names[fan], "rpm": rpm, "pct": 100 if self._guard.active else self._targets.get(fan)}
+        return {"name": self._names[fan], "rpm": rpm, "pct": self._targets.get(fan)}

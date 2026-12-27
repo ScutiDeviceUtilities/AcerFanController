@@ -21,9 +21,7 @@ const saving = ref(false)
 const moved: number[] = []
 const senders: ((pct: number) => void)[] = []
 
-watch(() => props.engine, ({ fans, heatGuard }) => {
-  // The heat guard shows 100 % for every fan, which is not what the user chose.
-  if (heatGuard && speeds.value.length === fans.length) return
+watch(() => props.engine, ({ fans }) => {
   speeds.value = fans.map(({ pct }, fan) => Date.now() - (moved[fan] ?? 0) < HOLD_MS ? speeds.value[fan] : pct ?? 0)
 }, { immediate: true })
 
@@ -39,7 +37,7 @@ function set(fan: number, pct: number) {
 
 <template>
   <div class="manual">
-    <p class="muted">Moving a slider switches to Manual at once. Extra speed goes on top of Acer's own speed, so +0 % is not a stopped fan. At 90 °C all fans go to full speed until CPU and GPU are below 80 °C.</p>
+    <p class="muted">Moving a slider switches to Manual at once. Extra speed goes on top of Acer's own speed, so +0 % is not a stopped fan. The fans keep your speed at every temperature.</p>
     <div v-for="(pct, fan) in speeds" :key="fan" class="fan">
       <label :for="`${id}-${fan}`">{{ engine.fans[fan]?.name }}</label>
       <RangeSlider :id="`${id}-${fan}`" :model-value="stepOf(pct)" :max="EXTRA_STEPS.length - 1" :disabled="disabled" :aria-valuetext="extra(pct)" @update:model-value="set(fan, EXTRA_STEPS[$event])" />

@@ -4,7 +4,6 @@ import threading
 import pytest
 
 from acerfancontrol.engine.engine import FanEngine
-from acerfancontrol.engine.heat_guard import HeatGuard
 from acerfancontrol.hardware.fans import Reading
 from acerfancontrol.hardware.protocol import FanControlError
 
@@ -228,15 +227,16 @@ class TestControl:
         rig.do("set_curve", points=[[40, 30], [80, 70]])
         rig.do("set_mode", mode="custom")
         assert rig.new_calls() == [(0, 40), (1, 40)]
-        rig.poll(temp=70)
-        assert rig.new_calls() == [(0, 60), (1, 60)]
+        rig.poll(4, temp=70)
+        assert rig.new_calls()[-2:] == [(0, 60), (1, 60)]
 
-    def test_critical_temperature_overrides_a_quiet_curve(self, rig):
-        rig.do("set_curve", points=[[0, 20], [100, 20]])
-        rig.do("set_mode", mode="custom")
-        rig.new_calls()
-        rig.poll(temp=90)
-        assert rig.new_calls() == [(0, 100), (1, 100)]
+    @pytest.mark.parametrize("start", [("set_mode", {"mode": "custom"}), ("apply_preset", {"name": "Medium"})])
+    def test_heat_never_overrides_the_chosen_speed(self, rig, start):
+        rig.do("set_curve", points=[[0, 50], [100, 50]])
+        rig.do(start[0], **start[1])
+        rig.fans.gpu = 95
+        rig.poll(40, temp=99)
+        assert set(rig.new_calls()) == {(0, 50), (1, 50)}
 
     def test_only_the_newest_speed_is_sent(self, rig):
         for pct in (30, 40, 50):
@@ -251,30 +251,6 @@ class TestControl:
         rig.engine.step()
         assert rig.new_calls() == ["auto"]
 
-    def test_heat_guard_holds_until_cool_then_restores(self, rig):
-        rig.do("apply_preset", name="Light")
-        rig.new_calls()
-        rig.poll(temp=90)
-        assert rig.new_calls() == [(0, 100), (1, 100)] and rig.state["heatGuard"]
-        rig.do("set_speed", fan=0, pct=60)
-        rig.poll(temp=85)
-        assert rig.new_calls() == [] and rig.state["heatGuard"]
-        rig.poll(temp=79)
-        assert rig.new_calls() == [(0, 60), (1, 30)] and not rig.state["heatGuard"]
-
-    def test_heat_guard_gives_an_untouched_fan_back(self, rig):
-        rig.do("set_speed", fan=0, pct=30)
-        rig.poll(temp=95)
-        rig.new_calls()
-        rig.poll(temp=60)
-        assert rig.new_calls() == ["auto", (0, 30)]
-
-    def test_manual_mode_chosen_while_hot_never_sends_the_low_speed(self, rig):
-        rig.poll(temp=95)
-        rig.new_calls()
-        rig.do("apply_preset", name="Light")
-        assert rig.new_calls() == [(0, 100), (1, 100)]
-
     def test_speeds_are_sent_again_after_sleep(self, rig):
         rig.do("apply_preset", name="Medium")
         rig.new_calls()
@@ -288,15 +264,9 @@ class TestControl:
         rig.do("set_mode", mode="custom")
         rig.new_calls()
         rig.fans.temp, rig.fans.gpu = cpu, gpu
-        rig.poll()
-        assert rig.new_calls() == [(0, 100), (1, 100)]
+        rig.poll(4)
+        assert rig.new_calls()[-2:] == [(0, 100), (1, 100)]
         assert (rig.state["temp"], rig.state["cpuTemp"], rig.state["gpuTemp"]) == (85, cpu, gpu)
-
-    def test_a_hot_gpu_alone_starts_the_heat_guard(self, rig):
-        rig.do("apply_preset", name="Light")
-        rig.fans.gpu = 90
-        rig.poll()
-        assert rig.state["heatGuard"] and rig.new_calls()[-2:] == [(0, 100), (1, 100)]
 
     @pytest.mark.parametrize("start", [("set_mode", {"mode": "custom"}), ("apply_preset", {"name": "Medium"})])
     def test_speeds_are_repeated_every_30_seconds(self, rig, start):
@@ -328,8 +298,3 @@ class TestControl:
         again = Rig(tmp_path).state
         assert again["mode"] == "custom" and again["curve"] == [[30, 25], [70, 90]]
         assert {"name": "Mine", "speeds": [35, 45], "builtin": False} in again["presets"]
-
-
-def test_heat_guard_limits():
-    guard = HeatGuard()
-    assert [guard.update(t) for t in (89, 90, 80, 79, 85)] == [False, True, True, False, False]

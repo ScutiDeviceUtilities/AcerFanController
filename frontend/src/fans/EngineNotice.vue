@@ -11,5 +11,4 @@ const { loading, engine } = useEngine()
   </AlertBox>
   <AlertBox v-else-if="engine && !engine.ready" tone="warning" title="The fans cannot be controlled yet">The engine keeps trying. {{ engine.error }}</AlertBox>
   <AlertBox v-else-if="engine?.error" tone="warning">{{ engine.error }}</AlertBox>
-  <AlertBox v-if="engine?.heatGuard" tone="warning" title="Too hot: all fans run at full speed">Your own speeds return when CPU and GPU are below 80 °C.</AlertBox>
 </template>

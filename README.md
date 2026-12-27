@@ -6,8 +6,8 @@ cannot overclock: it has no way to change a performance mode, GPU clock or power
 > **Not yet tried on a real Acer laptop.** Do the [first run](docs/manual.md#first-run) step by step.
 
 - **Automatic (Default):** Acer's firmware controls the fans.
-- **Automatic (Override):** a curve sets extra speed from the hotter of CPU and GPU. Full speed from 90 °C.
-- **Manual:** extra speed per fan. At 90 °C all fans go to full speed until both chips are below 80 °C.
+- **Automatic (Override):** a curve sets extra speed from the hotter of CPU and GPU. Short temperature jumps do not move the fans up and down.
+- **Manual:** extra speed per fan. The fans keep it at every temperature.
 - **Keyboard light:** follows the colours of the gauges, or your own colour for each range of CPU or GPU temperature, with brightness and smooth changes.
 - Presets, history, tray icon, a hardware report, and optional access for AI agents (MCP).
 

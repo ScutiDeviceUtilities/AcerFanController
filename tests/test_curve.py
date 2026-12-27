@@ -1,3 +1,5 @@
+import pytest
+
 from acerfancontrol.curve import CurveController, FanCurve
 
 
@@ -29,34 +31,49 @@ class TestFanCurveInterpolate:
         assert curve.interpolate(100) == 40
 
 
-def speeds(points, temps, **options):
-    controller = CurveController(FanCurve(points), **options)
-    return [controller.next_speed(temp) for temp in temps]
+def run(points, temps, every=1.0):
+    """The speed after each reading."""
+    controller, speed, seen = CurveController(FanCurve(points)), None, []
+    for number, temp in enumerate(temps):
+        new = controller.next_speed(temp, number * every)
+        speed = speed if new is None else new
+        seen.append(speed)
+    return seen
+
+
+def changes(seen):
+    return sum(a != b for a, b in zip(seen, seen[1:], strict=False))
 
 
 LINE = [(0, 0), (100, 100)]
 
 
 class TestCurveController:
-    def test_rises_at_once_in_steps_of_ten(self):
-        assert speeds(LINE, [40, 44, 45, 75]) == [40, None, 50, 80]
+    def test_lasting_heat_raises_the_speed_within_seconds(self):
+        seen = run(LINE, [40] * 10 + [80] * 10)
+        assert seen[9] == 40 and seen[11] > 40 and seen[15] == 80
 
     def test_values_that_could_nearly_stop_a_fan_are_never_given(self):
-        assert speeds(LINE, [4]) == [0]
-        assert all(speeds(LINE, [temp]) == [30] for temp in range(5, 35))
+        assert run(LINE, [4]) == [0]
+        assert all(run(LINE, [temp]) == [30] for temp in range(5, 35))
 
-    def test_falls_after_two_lower_readings_then_one_step_each(self):
-        assert speeds([(40, 0), (80, 70)], [80, 30, 30, 30, 30, 30, 30, 30]) == [70, None, 60, 50, 40, 30, 0, None]
+    @pytest.mark.parametrize("every", [0.5, 2, 5])
+    def test_a_higher_speed_stays_30_seconds_whatever_the_read_interval(self, every):
+        hot = int(20 / every)
+        seen = run([(40, 30), (80, 80)], [80] * hot + [40] * int(120 / every), every)
+        first_fall = next(at for at, speed in enumerate(seen) if speed < 80)
+        assert 30 <= (first_fall - (hot - 1)) * every <= 40
+        assert all(a - b in (0, 10) for a, b in zip(seen, seen[1:], strict=False)) and seen[-1] == 30
 
-    def test_a_warm_reading_starts_the_wait_again(self):
-        assert speeds(LINE, [80, 50, 80, 50, 50]) == [80, None, None, None, 70]
-
-    def test_a_rise_ends_the_fall_at_once(self):
-        assert speeds(LINE, [80, 40, 40, 85]) == [80, None, 70, 90]
+    def test_short_jumps_do_not_move_the_fans_up_and_down(self):
+        # Like the log of 2026-12-27: about 60 C with a jump to 92 C every 20 seconds, on the curve of that day.
+        temps = ([58, 62, 60, 92, 91, 64, 59, 61, 57, 63] + [60, 58, 61, 59, 62, 60, 57, 60, 61, 59]) * 30
+        seen = run([(61, 30), (75, 50), (90, 60)], temps)
+        assert changes(seen) <= 3 and max(seen) <= 50
 
     def test_steady_temperature_between_two_steps_does_not_hunt(self):
-        assert speeds(LINE, [55, 54, 55, 54, 54, 54]) == [60, None, None, None, None, None]
-        assert speeds(LINE, [5, 4, 5, 4, 4, 4]) == [30, None, None, None, None, None]
+        assert changes(run(LINE, [55, 54] * 100)) == 0
+        assert changes(run(LINE, [5, 4] * 100)) == 0
 
-    def test_from_90_degrees_full_speed_whatever_the_curve(self):
-        assert speeds([(0, 0), (100, 0)], [89, 90, 95]) == [0, 100, None]
+    def test_never_faster_than_the_curve(self):
+        assert max(run([(61, 30), (75, 50), (90, 60)], [70, 90, 95, 99, 100, 105] * 20)) == 60

@@ -63,7 +63,7 @@ class AppConfig:
     curve_points: list[tuple[float, int]] = field(default_factory=lambda: [(60, 0), (75, 50), (85, 100)])
     last_mode: Mode = Mode.AUTOMATIC
     poll_interval_ms: int = 2000
-    # What the fans reach at full speed. Only the rings on the Fans page use it.
+    # What the fans reach at full speed. Only the dial on the Fans page uses it; it limits nothing.
     max_fan_rpm: int = 6000
     lighting: Lighting = field(default_factory=Lighting)
 

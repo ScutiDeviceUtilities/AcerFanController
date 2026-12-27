@@ -39,8 +39,6 @@ export interface EngineState {
   /** Null while the GPU is off. */
   gpuTemp: number | null
   fans: Fan[]
-  /** Too hot in Manual mode: every fan runs at 100 % for now. */
-  heatGuard: boolean
   curve: CurvePoint[]
   presets: Preset[]
   pollMs: number
