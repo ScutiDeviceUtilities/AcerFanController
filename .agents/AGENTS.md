@@ -11,7 +11,7 @@ Fan controller for the Acer Nitro 5. The design is in `.agents/plans/fan-control
 - `hardware/wbem.py` calls COM with `ctypes`. Never use pywin32 in the engine: `pythoncom` loads `win32com`, which can run generated code from the temp folder, where any user can plant files.
 
 ## Shared parts
-- `src/acerfancontrol/agents/` is shared by copy with AsusFanController and TapoControl: change all three.
+- `src/acerfancontrol/agents/` is shared by copy with AsusFanController and TapoControl: change all three. So is `installer_existing.iss`; `installer_engine.iss` is shared with AsusFanController only.
 - The MCP server runs in the window program only, on `127.0.0.1:26516`. Never add a tool that stops the engine or changes the MCP switches, and never send the key to the page.
 - The layout follows AsusFanController, not preset 5, so fixes can be carried over.
 

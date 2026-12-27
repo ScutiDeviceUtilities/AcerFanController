@@ -14,6 +14,11 @@ heat next.
 Run `AcerFanController-Setup.exe`. It needs an administrator. The fan engine then starts with Windows, also when nobody
 opens the window.
 
+- Setup stops on a PC without Acer gaming firmware.
+- It asks for the folder. It takes only one that normal users cannot change, because the engine runs with full rights:
+  Program Files, or a new folder directly on a drive such as `D:\AcerFanController`.
+- It asks who gets the shortcuts: only you, or all users. The engine always works for the whole PC.
+
 Portable: unpack `AcerFanController-Portable.zip` and run `Start.bat`. Nothing starts again after a restart. Run
 `Stop fan engine.bat` before you move or delete the folder.
 
@@ -22,7 +27,8 @@ The files are not signed, so SmartScreen may warn.
 ## Update
 
 Settings, `Check for updates` asks GitHub for the newest version and can open its download page. The app does this only
-when you press the button. Installed: run the new Setup. Portable: run `Stop fan engine.bat`, then replace the folder.
+when you press the button. Installed: run the new Setup and choose Update. The same
+Setup can also repair, move the app to another folder, or uninstall. Portable: run `Stop fan engine.bat`, then replace the folder.
 
 ## First run
 
@@ -47,7 +53,8 @@ every restart. If NitroSense is still installed and running, the key opens Nitro
 ## If something is wrong
 
 - Choose Automatic (Default). Acer's firmware then controls the fans.
-- To stop the engine: portable, run `Stop fan engine.bat`. Installed, open PowerShell as administrator and run:
+- To stop the engine: portable, run `Stop fan engine.bat`. Installed, open PowerShell as administrator and run
+  (change the path if you chose another folder):
 
   ```powershell
   Disable-ScheduledTask AcerFanEngine

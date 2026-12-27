@@ -8,7 +8,7 @@ Speeds up the fans of an Acer Nitro 5 when it gets hot. It cannot change a perfo
 3. Restart Windows.
 
 ## Install
-Run `AcerFanController-Setup.exe` as administrator. The fan engine then starts with Windows.
+Run `AcerFanController-Setup.exe` as administrator. The fan engine then starts with Windows. When the app is already installed, Setup offers to update, repair, move or uninstall it.
 
 ## Portable
 1. Unpack `AcerFanController-Portable.zip` to a place of your own, for example Documents.

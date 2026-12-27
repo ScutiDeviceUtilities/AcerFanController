@@ -45,4 +45,6 @@ Tests: `uv run python -m pytest`, and `pnpm test` in `frontend/`. They use a fak
 
 `build.bat` makes the pages, both programs, `dist\AcerFanController-Portable.zip` and `dist\AcerFanController-Setup.exe`.
 A pushed version tag runs the Release workflow. The version is in `pyproject.toml` and `installer.iss`.
+`installer_existing.iss` (update, repair, move, uninstall, one Setup at a time) and `installer_engine.iss` (safe folder, users)
+are parts of `installer.iss`.
 The build puts `pyproject.toml` beside the pages, and `web/updates.py` compares its version with the newest release on GitHub.

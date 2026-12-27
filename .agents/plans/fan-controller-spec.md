@@ -144,7 +144,7 @@ The same switches (everything, category, tool) with the same defaults: MCP is of
 
 ## 8. Installer and portable ZIP
 
-Same method as the ASUS app: Inno Setup installer in Program Files, a portable ZIP with `Start.bat` and `Stop fan engine.bat`, and a `.sha256` file for each.
+Same method as the ASUS app: Inno Setup installer in Program Files or another folder that normal users cannot change, a portable ZIP with `Start.bat` and `Stop fan engine.bat`, and a `.sha256` file for each.
 
 Differences:
 - no old-version or driver steps;

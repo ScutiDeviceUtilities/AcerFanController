@@ -3,16 +3,20 @@
 #define AppExe "AcerFanController.exe"
 #define EngineExe "AcerFanEngine.exe"
 #define EngineTask "AcerFanEngine"
+#define AppFolder "AcerFanController"
 
 [Setup]
+; Never change AppId: Setup finds an installed copy by it.
+AppId=Acer Fan Controller
 AppName=Acer Fan Controller
 AppVersion=0.1.3
-DefaultDirName={autopf}\AcerFanController
-; A SYSTEM program must not sit where normal users can change files, so there is no choice of folder.
-DisableDirPage=yes
-UsePreviousAppDir=no
+DefaultDirName={autopf}\{#AppFolder}
+; Asked at the first install and when the app is moved. installer_engine.iss refuses a folder that normal users can change.
+DisableDirPage=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
+; Windows 10 1809, the oldest that Qt 6 supports.
+MinVersion=10.0.17763
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=dist
@@ -24,21 +28,30 @@ CloseApplications=no
 UninstallDisplayIcon={app}\{#AppExe}
 SetupIconFile=src\acerfancontrol\assets\fan.ico
 
+#include "installer_existing.iss"
+#include "installer_engine.iss"
+
 [Tasks]
-Name: "startup"; Description: "Start the app with Windows, in the tray (the fan engine always starts)"
+Name: "startup"; Description: "Start the app with Windows for my account, in the tray (the fan engine always starts)"
 Name: "desktopicon"; Description: "Create a desktop shortcut"
 
 [InstallDelete]
 ; Files of an older version would stay beside the new ones.
 Type: filesandordirs; Name: "{app}\_internal"
+; One that is not wanted any more would point to the old folder.
+Type: files; Name: "{code:ShortcutFolder|desktop}\Acer Fan Controller.lnk"; Check: IsMoving
+
+[Dirs]
+; Setup makes this folder itself, so the uninstaller has to be told to remove it.
+Name: "{app}"; Flags: uninsalwaysuninstall
 
 [Files]
 Source: "dist\AcerFanController\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Acer Fan Controller"; Filename: "{app}\{#AppExe}"
-Name: "{autodesktop}\Acer Fan Controller"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+Name: "{code:ShortcutFolder|programs}\Acer Fan Controller"; Filename: "{app}\{#AppExe}"; Check: ShortcutsFit
+Name: "{code:ShortcutFolder|desktop}\Acer Fan Controller"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon; Check: ShortcutsFit
 
 [Run]
 ; As the user who started Setup, so the Run key and the window belong to that account.
@@ -48,19 +61,6 @@ Filename: "{app}\{#AppExe}"; Description: "Launch Acer Fan Controller"; Flags: n
 [Code]
 var
   EngineHeld: Boolean;  { the task is off and has to come back when Setup does not finish }
-
-function RunHidden(const FileName, Params: String): Boolean;
-var
-  ExitCode: Integer;
-begin
-  Result := Exec(FileName, Params, '', SW_HIDE, ewWaitUntilTerminated, ExitCode) and (ExitCode = 0);
-end;
-
-function RunPowerShell(const Script: String): Boolean;
-begin
-  Result := RunHidden(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-    '-NoProfile -NonInteractive -Command "$ErrorActionPreference = ''Stop''; ' + Script + '"');
-end;
 
 function RemoveTask(const Name: String): Boolean;
 begin
@@ -75,11 +75,11 @@ begin
 end;
 
 { The task goes off first, or it would start the engine again within a minute. }
-function StopEngine: Boolean;
+function StopEngine(const Folder: String): Boolean;
 var
   Engine: String;
 begin
-  Engine := ExpandConstant('{app}\{#EngineExe}');
+  Engine := AddBackslash(Folder) + '{#EngineExe}';
   Result := SwitchEngineTask('Disable') and (not FileExists(Engine) or RunHidden(Engine, '--stop'));
   if not Result then
     SwitchEngineTask('Enable');
@@ -114,7 +114,7 @@ end;
 function StartEngineTask: Boolean;
 begin
   Result := RunPowerShell(
-    '$Action = New-ScheduledTaskAction -Execute ''' + ExpandConstant('{app}\{#EngineExe}') + '''; ' +
+    '$Action = New-ScheduledTaskAction -Execute ([char]34 + ''' + ExpandConstant('{app}\{#EngineExe}') + ''' + [char]34); ' +
     '$Boot = New-ScheduledTaskTrigger -AtStartup; ' +
     '$Again = New-ScheduledTaskTrigger -Once -At ''2020-01-01'' -RepetitionInterval (New-TimeSpan -Minutes 1); ' +
     '$Principal = New-ScheduledTaskPrincipal -UserId ''S-1-5-18'' -LogonType ServiceAccount -RunLevel Highest; ' +
@@ -127,21 +127,47 @@ end;
 
 { -- install -- }
 
+{ Empty when this PC has the firmware interface that hardware/wmi.py uses. }
+function DeviceProblem: String;
+var
+  Maker: String;
+begin
+  Result := '';
+  if not RegQueryStringValue(HKLM, 'HARDWARE\DESCRIPTION\System\BIOS', 'SystemManufacturer', Maker) or
+    (Pos('ACER', Uppercase(Maker)) = 0) then
+    Result := 'This is not an Acer PC (maker: ' + Maker + ').'
+  else
+    { NotFound is the class missing; any other error says nothing about the PC. }
+    case PowerShellCode('try { Get-CimClass -Namespace root/WMI -ClassName AcerGamingFunction | Out-Null } ' +
+      'catch [Microsoft.Management.Infrastructure.CimException] { if ($_.Exception.NativeErrorCode -eq ''NotFound'') { exit 2 }; exit 1 }') of
+      0: ;
+      2: Result := 'This Acer PC has no Acer gaming firmware, so its fans cannot be controlled.';
+    else
+      Result := 'Windows did not answer whether this PC has Acer gaming firmware. Restart Windows, then start Setup again.';
+    end;
+end;
+
 { Two programs that set the fans would fight. NitroSense is not ours, so it is never closed from here. }
 function InitializeSetup: Boolean;
 begin
-  Result := SuppressibleMsgBox('Turn NitroSense off before you continue: choose its default mode and normal GPU clocks, ' +
+  Result := IsOnlySetup and ContinueWithExisting and DeviceFits(DeviceProblem) and
+    (SuppressibleMsgBox('Turn NitroSense off before you continue: choose its default mode and normal GPU clocks, ' +
     'then uninstall it or stop it from starting. Two fan programs at the same time would fight over the fans.' + #13#10#13#10 +
-    'Is NitroSense off?', mbConfirmation, MB_YESNO, IDYES) = IDYES;
+    'Is NitroSense off?', mbConfirmation, MB_YESNO, IDYES) = IDYES);
 end;
 
 { A text stops the install before any file changes. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Running: String;
 begin
-  Result := '';
-  if CompareText(ExpandConstant('{app}'), ExpandConstant('{autopf}\AcerFanController')) <> 0 then
-    Result := 'Acer Fan Controller can only be installed in Program Files.'
-  else if not StopEngine then
+  Result := SecureAppFolder;
+  if Result <> '' then
+    exit;
+  Running := ExpandConstant('{app}');
+  if Moving then
+    Running := Existing.Folder;
+  if not StopEngine(Running) then
     Result := 'The fan engine did not stop, so this version was not installed. Restart Windows, then start Setup again.'
   else
   begin
@@ -164,6 +190,7 @@ begin
       mbError, MB_OK, IDOK);
   { From here on the task is either new or stays off on purpose. }
   EngineHeld := False;
+  RemoveOldCopy(['{#AppExe}', '{#EngineExe}', 'THIRD_PARTY_NOTICES.txt']);
 end;
 
 procedure DeinitializeSetup;
@@ -188,7 +215,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
-    if not StopEngine then
+    if not StopEngine(ExpandConstant('{app}')) then
     begin
       SuppressibleMsgBox('The fan engine did not stop, so nothing was removed. Restart Windows, then try again.',
         mbError, MB_OK, IDOK);
