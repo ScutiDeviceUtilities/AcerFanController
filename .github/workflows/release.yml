@@ -37,7 +37,7 @@ jobs:
         run: |
           foreach ($name in "AcerFanController-Setup.exe", "AcerFanController-Portable.zip") {
             $hash = (Get-FileHash "dist/$name" -Algorithm SHA256).Hash.ToLower()
-            Set-Content -Path "dist/$name.sha256" -Value "$hash *$name" -Encoding ascii
+            Set-Content -Path "dist/$name.sha256" -Value "$hash *$name`n" -NoNewline -Encoding ascii
           }
       # Ship the notices file too: it credits the sources of the firmware facts.
       - run: gh release create "${{ github.ref_name }}" dist/AcerFanController-Setup.exe dist/AcerFanController-Setup.exe.sha256 dist/AcerFanController-Portable.zip dist/AcerFanController-Portable.zip.sha256 THIRD_PARTY_NOTICES.txt --generate-notes
