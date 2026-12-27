@@ -1,0 +1,22 @@
+Third-party components used by Acer Fan Controller
+==================================================
+
+The installed app contains these third-party parts, each under its owner's terms:
+
+- Python (PSF License)
+- PySide6 and Qt, with Qt WebEngine, which contains Chromium (LGPLv3; Chromium
+  and its parts under BSD and other licenses). Qt is included as separate
+  library files, which you may replace.
+- Vue and Vue Router (MIT License)
+- MCP Python SDK, Starlette, Uvicorn, keyring, pywin32 and their parts (MIT,
+  BSD, Apache 2.0 and PSF licenses)
+- Inter typeface (SIL Open Font License 1.1)
+
+
+Sources of the firmware facts (credit only - no code included)
+--------------------------------------------------------------
+- OpenSense, https://github.com/archivesteak/opensense (GPL-3.0-or-later)
+- The Linux kernel driver acer-wmi (GPL)
+
+This is an independent project. It is not affiliated with or endorsed by Acer.
+Acer, Nitro and NitroSense are trademarks of Acer Inc.

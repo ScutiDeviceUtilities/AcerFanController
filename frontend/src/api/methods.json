@@ -1,0 +1,20 @@
+{
+  "state": [],
+  "report": [],
+  "set_mode": ["mode"],
+  "set_speed": ["fan", "pct"],
+  "apply_preset": ["name"],
+  "save_preset": ["name", "speeds"],
+  "delete_preset": ["name"],
+  "set_curve": ["points"],
+  "set_poll": ["ms"],
+  "set_max_rpm": ["rpm"],
+  "settings": [],
+  "save_settings": ["autostart"],
+  "mcp": [],
+  "set_mcp": ["on"],
+  "set_mcp_category": ["category", "on"],
+  "set_mcp_tool": ["tool", "on"],
+  "copy_mcp": ["client"],
+  "new_mcp_key": []
+}

@@ -1,0 +1,20 @@
+# Acer Fan Controller
+
+A Windows app that speeds up the fans of an Acer Nitro 5 when it gets hot. It replaces NitroSense for that one job and
+cannot overclock: it has no way to change a performance mode, GPU clock or power limit.
+
+> **Not yet tried on a real Acer laptop.** Do the [first run](docs/manual.md#first-run) step by step.
+
+- **Automatic (Default):** Acer's firmware controls the fans.
+- **Automatic (Override):** a curve sets extra speed from the hotter of CPU and GPU. Full speed from 90 °C.
+- **Manual:** extra speed per fan. At 90 °C all fans go to full speed until both chips are below 80 °C.
+- Presets, history, tray icon, a hardware report, and optional access for AI agents (MCP).
+
+A percentage is extra speed on top of Acer's own. 0 % is Acer's automatic speed, so the app does not make fans quieter.
+
+## Start
+
+- Users: [docs/manual.md](docs/manual.md)
+- Developers: [docs/technical.md](docs/technical.md)
+
+Not affiliated with Acer. Credits: [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).

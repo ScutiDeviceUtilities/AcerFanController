@@ -1,0 +1,103 @@
+import { inject } from 'vue'
+import type { InjectionKey } from 'vue'
+import type { Host } from './host'
+
+/** Manual starts by itself, with the first speed or preset. */
+export type Mode = 'automatic' | 'custom' | 'manual'
+/** `pct` is extra speed over the firmware's own; null while the firmware alone controls the fan. */
+export interface Fan { name: string; rpm: number; pct: number | null }
+export interface Preset { name: string; speeds: number[]; builtin: boolean }
+/** In °C and percent of extra speed. */
+export type CurvePoint = [temp: number, speed: number]
+
+export interface EngineState {
+  /** The firmware answers. */
+  ready: boolean
+  error: string
+  mode: Mode
+  preset: string | null
+  /** The hotter chip, which the curve follows. */
+  temp: number | null
+  cpuTemp: number | null
+  /** Null while the GPU is off. */
+  gpuTemp: number | null
+  fans: Fan[]
+  /** Too hot in Manual mode: every fan runs at 100 % for now. */
+  heatGuard: boolean
+  curve: CurvePoint[]
+  presets: Preset[]
+  pollMs: number
+  maxRpm: number
+}
+/** `engine` is null while the fan engine is not running. */
+export interface AppState { engine: EngineState | null }
+
+export interface HardwareReport {
+  model: string
+  bios: string
+  error: string
+  fans: string[]
+  performanceMode: string
+  answers: { name: string; raw: string }[]
+}
+
+export interface Settings { autostart: boolean }
+
+export interface McpTool { name: string; title: string; on: boolean }
+export interface McpCategory { id: string; title: string; hint: string; on: boolean; tools: McpTool[] }
+export interface Mcp { enabled: boolean; running: boolean; error: string; url: string; categories: McpCategory[] }
+export type McpClient = 'claude' | 'codex' | 'json'
+
+export interface Events { state: AppState; mcp: Mcp }
+
+export interface Api {
+  getState(): Promise<AppState>
+  /** Reads the hardware again; changes nothing. */
+  getReport(): Promise<HardwareReport>
+  setMode(mode: 'automatic' | 'custom'): Promise<void>
+  setSpeed(fan: number, pct: number): Promise<void>
+  applyPreset(name: string): Promise<void>
+  /** Replaces a saved preset with the same name. */
+  savePreset(name: string, speeds: number[]): Promise<void>
+  deletePreset(name: string): Promise<void>
+  setCurve(points: CurvePoint[]): Promise<void>
+  setPoll(ms: number): Promise<void>
+  setMaxRpm(rpm: number): Promise<void>
+  getSettings(): Promise<Settings>
+  saveSettings(settings: Settings): Promise<void>
+  getMcp(): Promise<Mcp>
+  setMcp(on: boolean): Promise<void>
+  setMcpCategory(category: string, on: boolean): Promise<void>
+  setMcpTool(tool: string, on: boolean): Promise<void>
+  /** Puts the text with the key on the clipboard; the page never sees the key. */
+  copyMcp(client: McpClient): Promise<void>
+  newMcpKey(): Promise<void>
+  on<N extends keyof Events>(event: N, handler: (data: Events[N]) => void): () => void
+}
+
+export function hostApi({ call, on }: Host): Api {
+  return {
+    getState: () => call('state'),
+    getReport: () => call('report'),
+    setMode: (mode) => call('set_mode', { mode }),
+    setSpeed: (fan, pct) => call('set_speed', { fan, pct }),
+    applyPreset: (name) => call('apply_preset', { name }),
+    savePreset: (name, speeds) => call('save_preset', { name, speeds }),
+    deletePreset: (name) => call('delete_preset', { name }),
+    setCurve: (points) => call('set_curve', { points }),
+    setPoll: (ms) => call('set_poll', { ms }),
+    setMaxRpm: (rpm) => call('set_max_rpm', { rpm }),
+    getSettings: () => call('settings'),
+    saveSettings: ({ autostart }) => call('save_settings', { autostart }),
+    getMcp: () => call('mcp'),
+    setMcp: (enabled) => call('set_mcp', { on: enabled }),
+    setMcpCategory: (category, enabled) => call('set_mcp_category', { category, on: enabled }),
+    setMcpTool: (tool, enabled) => call('set_mcp_tool', { tool, on: enabled }),
+    copyMcp: (client) => call('copy_mcp', { client }),
+    newMcpKey: () => call('new_mcp_key'),
+    on,
+  }
+}
+
+export const apiKey: InjectionKey<Api> = Symbol('api')
+export const useApi = () => inject(apiKey)!

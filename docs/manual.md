@@ -1,0 +1,56 @@
+# Manual
+
+## Before you install
+
+1. In NitroSense choose the default mode and normal GPU clocks.
+2. Uninstall NitroSense, or stop it from starting. Two fan programs would fight over the fans.
+3. Restart Windows.
+
+If the bluescreens continue without NitroSense, the overclock was not the only cause. Look at the GPU driver, memory and
+heat next.
+
+## Install
+
+Run `AcerFanController-Setup.exe`. It needs an administrator. The fan engine then starts with Windows, also when nobody
+opens the window.
+
+Portable: unpack `AcerFanController-Portable.zip` and run `Start.bat`. Nothing starts again after a restart. Run
+`Stop fan engine.bat` before you move or delete the folder.
+
+The files are not signed, so SmartScreen may warn.
+
+## First run
+
+Stay at the laptop, start with it idle, and stop at the first wrong result.
+
+1. Leave the app on Automatic (Default). The Hardware page must show your model, two fans and believable values. Copy the
+   report and keep it.
+2. Note the RPM of both fans. Under Manual set the CPU fan to +100 %. Only the CPU fan should get faster. Set it back to
+   +0 % and do the same with the GPU fan.
+3. Choose Automatic (Default). Both fans must slow down within a minute or two.
+4. Set both fans to +30 %. If the RPM falls below the numbers you noted, your model uses the percentage as the real speed.
+   Choose Automatic (Default) and do not use Manual or the curve: the app needs a change first.
+5. Choose Automatic (Override) and start a game. The fans must get faster as the temperature rises.
+6. Let the laptop sleep, wake it, and check that the chosen mode still works.
+7. Stop the engine as described below. The fans must follow Acer's own control again.
+
+## If something is wrong
+
+- Choose Automatic (Default). Acer's firmware then controls the fans.
+- To stop the engine: portable, run `Stop fan engine.bat`. Installed, open PowerShell as administrator and run:
+
+  ```powershell
+  Disable-ScheduledTask AcerFanEngine
+  ```
+
+  ```powershell
+  & "$env:ProgramFiles\AcerFanController\AcerFanEngine.exe" --stop
+  ```
+
+- Never end the engine in Task Manager: the fans keep their last setting until it runs again or Windows restarts.
+- "This PC has no Acer gaming firmware": the laptop has no interface this app knows.
+
+## AI agents (MCP)
+
+Off at first. The MCP page has a switch for everything, one per category and one per tool. After the first switch only the
+reading tools are on. The copied text holds a secret key. Address: `http://127.0.0.1:26516/mcp`.
