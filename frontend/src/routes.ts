@@ -20,7 +20,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/', redirect: HOME },
   { path: '/fans', component: FansView, meta: { title: 'Fans' } },
   { path: '/presets', component: PresetsView, meta: { title: 'Presets' } },
-  { path: '/settings', component: SettingsView, meta: { title: 'Settings', data: ['settings'] } },
+  { path: '/settings', component: SettingsView, meta: { title: 'Settings', data: ['settings', 'version'] } },
   { path: '/mcp', component: McpView, meta: { title: 'MCP', data: ['mcp'] } },
   { path: '/hardware', component: HardwareView, meta: { title: 'Hardware', data: ['report'] } },
   { path: '/more', component: MoreView, meta: { title: 'More' } },

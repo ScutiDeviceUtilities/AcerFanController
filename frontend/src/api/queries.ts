@@ -4,5 +4,6 @@ export const QUERIES = {
   state: (api: Api) => api.getState(),
   report: (api: Api) => api.getReport(),
   settings: (api: Api) => api.getSettings(),
+  version: (api: Api) => api.getVersion(),
   mcp: (api: Api) => api.getMcp(),
 }

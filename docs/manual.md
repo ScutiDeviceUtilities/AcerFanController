@@ -19,6 +19,11 @@ Portable: unpack `AcerFanController-Portable.zip` and run `Start.bat`. Nothing s
 
 The files are not signed, so SmartScreen may warn.
 
+## Update
+
+Settings, `Check for updates` asks GitHub for the newest version and can open its download page. The app does this only
+when you press the button. Installed: run the new Setup. Portable: run `Stop fan engine.bat`, then replace the folder.
+
 ## First run
 
 Stay at the laptop, start with it idle, and stop at the first wrong result.

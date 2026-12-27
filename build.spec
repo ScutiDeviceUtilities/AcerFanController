@@ -16,7 +16,8 @@ if not os.path.isfile("frontend/dist/index.html"):
 window = Analysis(
     ["run.py"],
     pathex=["src"],
-    datas=[("src/acerfancontrol/assets/fan.png", "acerfancontrol/assets"), ("frontend/dist", "frontend/dist")]
+    datas=[("src/acerfancontrol/assets/fan.png", "acerfancontrol/assets"), ("frontend/dist", "frontend/dist"),
+           ("pyproject.toml", ".")]
     + copy_metadata("mcp"),
     hiddenimports=collect_submodules("keyring.backends") + collect_submodules("win32ctypes"),
 )

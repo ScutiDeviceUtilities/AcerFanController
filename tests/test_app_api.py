@@ -7,6 +7,7 @@ import pytest
 from acerfancontrol.agents.api import mcp_methods
 from acerfancontrol.app_api import build_methods
 from acerfancontrol.web.bridge import ApiError
+from acerfancontrol.web.updates import update_methods
 
 METHODS = Path(__file__).parents[1] / "frontend" / "src" / "api" / "methods.json"
 
@@ -30,7 +31,7 @@ class Autostart:
 
 
 def test_pages_and_app_know_the_same_methods():
-    methods = build_methods(None, Fans(), Autostart()) | mcp_methods(None, None, None)
+    methods = build_methods(None, Fans(), Autostart()) | update_methods(None, "", "") | mcp_methods(None, None, None)
     known = {name: list(inspect.signature(method).parameters) for name, method in methods.items()}
     assert known == json.loads(METHODS.read_text())
 
