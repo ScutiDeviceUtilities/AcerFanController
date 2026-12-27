@@ -1,4 +1,5 @@
 """The WMI calls, tried on harmless classes that every Windows has."""
+import ctypes
 import winreg
 
 import pytest
@@ -20,6 +21,16 @@ def test_a_real_method_call():
         assert answer == {"ReturnValue": 0, "sValue": expected}
 
 
+def test_windows_takes_a_list_of_bytes():
+    inputs = wbem.connect(r"root\cimv2").class_named("StdRegProv").inputs_of("SetBinaryValue")
+    kind = {name: kind for name, _, kind in inputs.fields()}["uValue"]
+    for _ in range(50):
+        inputs.put("uValue", wbem.to_wmi(bytes([0, 1, 255, 0]), kind))
+    text, get_object_text = ctypes.c_void_p(), 13
+    assert inputs.call(get_object_text, ctypes.c_long(0), ctypes.cast(ctypes.byref(text), ctypes.c_void_p)) == 0
+    assert "uValue = {0, 1, 255, 0};" in ctypes.wstring_at(text.value)
+
+
 def test_a_real_instance():
     system = wbem.connect(r"root\cimv2").first_instance("Win32_OperatingSystem")
     assert "Win32_OperatingSystem" in system.get("__PATH") and int(system.get("FreePhysicalMemory")) > 0
@@ -32,6 +43,7 @@ def test_windows_errors_are_told():
 
 def test_numbers():
     assert wbem.to_wmi(0x410009, 21) == "4259849"
+    assert (wbem.to_wmi(b"\x01\xff\x00\x00", 21), wbem.to_wmi(b"\x01\x02", 0x2011)) == ("65281", b"\x01\x02")
     assert (wbem.to_wmi(0x0A01, 19), wbem.to_wmi(0xFFFFFFFF, 19)) == (0x0A01, -1)
     assert wmi.number({"gmOutput": "9261023232", "ReturnValue": 0}) == 0x228000000
     assert wmi.number({"gmOutput": -1, "gmReturn": 5}) == 0xFFFFFFFF

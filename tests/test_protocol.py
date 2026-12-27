@@ -38,3 +38,6 @@ def test_nothing_can_change_a_performance_mode():
     assert not protocol.is_allowed("SetGamingFanTable", 1)
     assert not protocol.is_allowed(protocol.GET_MISC, 0x05)
     assert protocol.is_allowed(protocol.GET_MISC, 0x0B)
+    assert protocol.is_allowed(protocol.SET_LED, protocol.ZONES_ON)
+    assert not protocol.is_allowed(protocol.SET_LED, 1)
+    assert not protocol.is_allowed(protocol.SET_KEYBOARD, bytes(16))

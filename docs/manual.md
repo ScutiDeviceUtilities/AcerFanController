@@ -43,7 +43,14 @@ Stay at the laptop, start with it idle, and stop at the first wrong result.
    Choose Automatic (Default) and do not use Manual or the curve: the app needs a change first.
 5. Choose Automatic (Override) and start a game. The fans must get faster as the temperature rises.
 6. Let the laptop sleep, wake it, and check that the chosen mode still works.
-7. Stop the engine as described below. The fans must follow Acer's own control again.
+7. Turn on the light on the Keyboard page. All four zones must show the colour of the CPU temperature.
+8. Stop the engine as described below. The fans must follow Acer's own control again.
+
+## Keyboard light
+
+The Keyboard page colours the keyboard by the temperature of the CPU or the GPU. It is off at first. You can choose the
+colour and first temperature of each range, the brightness, and whether colours fade. It needs a four-zone RGB keyboard.
+After you turn it off, the keyboard keeps its last colour.
 
 ## NitroSense key
 

@@ -10,6 +10,7 @@ import logging
 import threading
 import time
 from concurrent.futures import Future
+from dataclasses import asdict
 from functools import partial
 from pathlib import Path
 from typing import Any, Callable, Protocol
@@ -17,8 +18,10 @@ from typing import Any, Callable, Protocol
 from ..config import Mode
 from ..hardware.fans import Reading
 from ..hardware.protocol import FanControlError, extra_step
+from ..lighting import Lighting
 from .heat_guard import HeatGuard
 from .jobs import JobQueue
+from .keyboard_light import Keyboard, KeyboardLight
 from .settings import EngineSettings
 
 log = logging.getLogger(__name__)
@@ -48,6 +51,7 @@ class FanEngine:
     def __init__(
         self,
         fans: Fans,
+        keyboard: Keyboard,
         config_path: Path,
         on_event: Callable[[str, dict], None],
         clock: Callable[[], float] = time.monotonic,
@@ -68,6 +72,7 @@ class FanEngine:
         self._auto_due = True  # set_auto still has to succeed
         self._curve = self._settings.new_curve()
         self._guard = HeatGuard()
+        self._light = KeyboardLight(keyboard, clock)
         self._failed_polls = 0
         self._error = ""  # cleared by the next good poll
         self._notice = ""  # stays until the next mode change
@@ -90,6 +95,7 @@ class FanEngine:
             "set_curve": self._set_curve,
             "set_poll": self._set_poll,
             "set_max_rpm": self._set_max_rpm,
+            "set_lighting": self._set_lighting,
         }
 
     # -- any thread --
@@ -125,7 +131,7 @@ class FanEngine:
             self._finish()
 
     def step(self) -> float:
-        """One pass: commands, then a poll if due. Returns seconds until the next poll."""
+        """One pass: commands, then a poll if due. Returns seconds until the next one is due."""
         self.beats += 1
         self._wake.clear()
         changed = self._jobs.run_all(before_reply=self._publish)  # so state() after a reply is current
@@ -139,9 +145,10 @@ class FanEngine:
             self._next_poll = self._clock() + wait_s
         elif self._ready:
             self._send()
+        light_s = self._light.step()  # after the fans, which matter more
         if changed:
             self._publish()
-        return max(0.0, self._next_poll - self._clock())
+        return max(0.0, min(light_s, self._next_poll - self._clock()))
 
     def _finish(self) -> None:
         self._pending.clear()
@@ -195,11 +202,13 @@ class FanEngine:
         if self._clock() - self._next_poll > SLEEP_GAP_S:
             log.info("Late poll (sleep?): sending the speeds again")
             self._resend()
+            self._light.renew()
         read = self._try("polling", self._read)
         if read and self._reading is not None:
             self._control(self._reading.hottest)
             if self._clock() >= self._next_repeat:
                 self._repeat()
+            self._follow_heat()
         elif not read:
             self._reading = None
         if self._send() and read:
@@ -234,6 +243,14 @@ class FanEngine:
             if self._guard.update(temp) != was_active:
                 log.warning("Heat guard %s at %d C", "off" if was_active else "on", temp)
                 self._resend()
+
+    def _follow_heat(self, changed: bool = False) -> None:
+        light, now = self._settings.config.lighting, self._reading
+        if not light.enabled:
+            self._light.off()
+        elif now is not None:
+            # A GPU that is off counts as cold.
+            self._light.follow(light, now.cpu_temp if light.source == "cpu" else now.gpu_temp or 0, changed)
 
     def _resend(self) -> None:
         if self._mode == Mode.CUSTOM:
@@ -343,6 +360,11 @@ class FanEngine:
         self._settings.config.max_fan_rpm = rpm
         self._save()
 
+    def _set_lighting(self, **values: Any) -> None:
+        self._settings.config.lighting = Lighting(**values)
+        self._follow_heat(changed=True)
+        self._save()
+
     def _save(self) -> None:
         if not self._settings.save(self._mode):
             self._notice = "The settings could not be saved."
@@ -375,6 +397,7 @@ class FanEngine:
             ],
             "pollMs": self._settings.config.poll_interval_ms,
             "maxRpm": self._settings.config.max_fan_rpm,
+            "lighting": {**asdict(self._settings.config.lighting), "error": self._light.error},
         }
 
     def _fan_state(self, fan: int, rpm: int) -> dict[str, Any]:

@@ -16,6 +16,10 @@ _oleaut32 = ctypes.WinDLL("oleaut32")
 _oleaut32.SysAllocString.restype = c_void_p
 _oleaut32.SysAllocString.argtypes = [c_wchar_p]
 _oleaut32.SysFreeString.argtypes = [c_void_p]
+_oleaut32.SafeArrayCreateVector.restype = c_void_p
+_oleaut32.SafeArrayCreateVector.argtypes = [c_ushort, c_long, c_ulong]
+_oleaut32.SafeArrayAccessData.argtypes = [c_void_p, c_void_p]
+_oleaut32.SafeArrayUnaccessData.argtypes = [c_void_p]
 
 _LOCATOR_CLASS = uuid.UUID("4590f811-1d3a-11d0-891f-00aa004b2e24")
 _LOCATOR = uuid.UUID("dc12a687-737f-11cf-884d-00aa004b2e24")
@@ -35,6 +39,7 @@ _WAIT_FOREVER = -1
 
 _VT_I2, _VT_I4, _VT_BSTR, _VT_BOOL, _VT_UI1 = 2, 3, 8, 11, 17
 _CIM_UINT64 = 21
+_ARRAY = 0x2000  # with a type: a list of it, in both VT_ and CIM_ numbers
 
 ACCESS_DENIED = frozenset({-2147217405, -2147024891})  # WBEM_E_ACCESS_DENIED, E_ACCESSDENIED
 
@@ -108,10 +113,12 @@ class WbemObject(_ComObject):
         _check(self.call(_GET, c_wchar_p(name), c_long(0), _pointer_to(value), c_void_p(), c_void_p()))
         return _taken(value)
 
-    def put(self, name: str, value: int | str) -> None:
+    def put(self, name: str, value: int | str | bytes) -> None:
         variant = _Variant()
         if isinstance(value, str):
             variant.kind, variant.value.text = _VT_BSTR, _oleaut32.SysAllocString(value)
+        elif isinstance(value, bytes):
+            variant.kind, variant.value.text = _ARRAY | _VT_UI1, _byte_array(value)
         else:
             variant.kind, variant.value.long = _VT_I4, value
         try:
@@ -139,6 +146,17 @@ class WbemObject(_ComObject):
         return WbemObject(inputs)
 
 
+def _byte_array(data: bytes) -> int:
+    """A COM list of bytes, freed with the variant that holds it."""
+    array, start = _oleaut32.SafeArrayCreateVector(_VT_UI1, 0, len(data)), c_void_p()
+    if not array:
+        raise MemoryError
+    _check(_oleaut32.SafeArrayAccessData(array, byref(start)))
+    ctypes.memmove(start, data, len(data))
+    _oleaut32.SafeArrayUnaccessData(array)
+    return array
+
+
 def _taken(variant: _Variant) -> int | str | None:
     try:
         return variant.read()
@@ -164,7 +182,7 @@ class WbemServices(_ComObject):
         _check(instances.call(_ENUM_NEXT, c_long(_WAIT_FOREVER), c_ulong(1), _pointer_to(found), _pointer_to(count)))
         return WbemObject(found) if count.value else None
 
-    def run(self, path: str, definition: WbemObject, method: str, values: list[int | str]) -> dict[str, Any]:
+    def run(self, path: str, definition: WbemObject, method: str, values: list[int | str | bytes]) -> dict[str, Any]:
         """`values` go to the inputs in the order Windows lists them. Returns the outputs by name."""
         inputs, answer = definition.inputs_of(method), c_void_p()
         for (name, _, kind), value in zip(list(inputs.fields()), values, strict=True):
@@ -176,10 +194,12 @@ class WbemServices(_ComObject):
         return {name: value for name, value, _ in WbemObject(answer).fields()} if answer else {}
 
 
-def to_wmi(value: int | str, kind: int) -> int | str:
-    """WMI takes 64-bit numbers as text and 32-bit ones as signed."""
-    if isinstance(value, str):
+def to_wmi(value: int | str | bytes, kind: int) -> int | str | bytes:
+    """WMI takes 64-bit numbers as text and 32-bit ones as signed. Bytes become a number where the model wants one."""
+    if isinstance(value, str) or (isinstance(value, bytes) and kind & _ARRAY):
         return value
+    if isinstance(value, bytes):
+        value = int.from_bytes(value, "little")
     if kind == _CIM_UINT64:
         return str(value)
     return value - (1 << 32) if value >= 1 << 31 else value

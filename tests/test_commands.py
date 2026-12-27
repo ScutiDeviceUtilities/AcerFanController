@@ -28,7 +28,10 @@ class FakeEngine:
         return future
 
 
+LIGHT = {"enabled": True, "source": "cpu", "transition": True, "brightness": 80,
+         "ranges": [[0, "#0050ff"], [50, "#00ff40"], [65, "#ffd000"], [75, "#ff5000"], [100, "#FF0000"]]}
 GOOD = [
+    ("set_lighting", LIGHT),
     ("report", {}),
     ("set_mode", {"mode": "custom"}),
     ("set_speed", {"fan": 1, "pct": 0}),
@@ -41,6 +44,15 @@ GOOD = [
     ("set_max_rpm", {"rpm": 20000}),
 ]
 BAD = [
+    ("set_lighting", {"enabled": True}),
+    ("set_lighting", {**LIGHT, "enabled": 1}),
+    ("set_lighting", {**LIGHT, "source": ["cpu"]}),
+    ("set_lighting", {**LIGHT, "brightness": 101}),
+    ("set_lighting", {**LIGHT, "ranges": LIGHT["ranges"][:4]}),
+    ("set_lighting", {**LIGHT, "ranges": [[1, "#0050ff"], *LIGHT["ranges"][1:]]}),
+    ("set_lighting", {**LIGHT, "ranges": [*LIGHT["ranges"][:4], [75, "#ff0000"]]}),
+    ("set_lighting", {**LIGHT, "ranges": [*LIGHT["ranges"][:4], [85, "#ff00001"]]}),
+    ("set_lighting", {**LIGHT, "ranges": [*LIGHT["ranges"][:4], 7]}),
     ("nope", {}),
     (None, {}),
     ("set_mode", {"mode": "manual"}),

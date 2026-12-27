@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from pathlib import Path
+
+from .lighting import Lighting, saved_lighting
 
 
 MIN_POLL_INTERVAL_MS = 500
@@ -63,6 +65,7 @@ class AppConfig:
     poll_interval_ms: int = 2000
     # What the fans reach at full speed. Only the rings on the Fans page use it.
     max_fan_rpm: int = 6000
+    lighting: Lighting = field(default_factory=Lighting)
 
     @staticmethod
     def default() -> AppConfig:
@@ -80,6 +83,7 @@ def save_config(path: Path, config: AppConfig) -> None:
         "last_mode": config.last_mode.value,
         "poll_interval_ms": config.poll_interval_ms,
         "max_fan_rpm": config.max_fan_rpm,
+        "lighting": asdict(config.lighting),
     }
     # Write beside the target, then swap it in: a crash mid-write leaves only
     # a stray temp file, never a truncated config.json that load_config would
@@ -127,6 +131,7 @@ def load_config(path: Path) -> AppConfig:
                 data.get("poll_interval_ms"), defaults.poll_interval_ms, MIN_POLL_INTERVAL_MS, MAX_POLL_INTERVAL_MS
             ),
             max_fan_rpm=_positive_int(data.get("max_fan_rpm"), defaults.max_fan_rpm),
+            lighting=saved_lighting(data.get("lighting")),
         )
     except (KeyError, TypeError, ValueError):
         return defaults

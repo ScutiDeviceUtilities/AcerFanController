@@ -39,16 +39,31 @@ class FakeFans:
         return {"model": "Nitro"}
 
 
+class FakeKeyboard:
+    def __init__(self):
+        self.calls, self.fails, self.tries = [], False, 0
+
+    def light_up(self):
+        self.tries += 1
+        if self.fails:
+            raise FanControlError("no light")
+        self.calls.append("on")
+
+    def paint(self, color):
+        self.calls.append(color)
+
+
 class Rig:
     """An engine driven by hand with a fake clock."""
 
     def __init__(self, path, fans=None, **config):
         self.now = 0.0
         self.fans = fans or FakeFans()
+        self.keyboard = FakeKeyboard()
         self.path = path / "config.json"
         if config:
             self.path.write_text(json.dumps(config))
-        self.engine = FanEngine(self.fans, self.path, lambda *_: None, clock=lambda: self.now)
+        self.engine = FanEngine(self.fans, self.keyboard, self.path, lambda *_: None, clock=lambda: self.now)
         self.engine._connect()
         self.engine._load()
         self.engine.step()
@@ -99,7 +114,7 @@ class TestStartAndStop:
         assert Rig(tmp_path).state["ready"]
 
     def _run(self, tmp_path, fans):
-        engine = FanEngine(fans, tmp_path / "c.json", lambda *_: None)
+        engine = FanEngine(fans, FakeKeyboard(), tmp_path / "c.json", lambda *_: None)
         errors = []
 
         def run():

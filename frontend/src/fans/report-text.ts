@@ -19,6 +19,7 @@ export function reportText(report: HardwareReport, engine?: EngineState): string
     `Mode: ${engine.mode}`,
     `CPU: ${engine.cpuTemp === null ? 'no reading' : celsius(engine.cpuTemp)}`,
     `GPU: ${engine.gpuTemp === null ? 'off' : celsius(engine.gpuTemp)}`,
+    `Keyboard light: ${engine.lighting.enabled ? engine.lighting.error || 'on' : 'off'}`,
     ...engine.fans.map((fan) => `${fan.name}: ${rpm(fan.rpm)}, ${extra(fan.pct)}`),
   ] : []
   return [

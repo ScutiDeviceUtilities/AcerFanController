@@ -18,6 +18,7 @@ from acerfancontrol.engine.pipe_server import PipeServer
 from acerfancontrol.engine.win_pipe import ERROR_FILE_NOT_FOUND, kernel32, open_client_pipe
 from acerfancontrol.engine.wire import PIPE_NAME, encode_line
 from acerfancontrol.hardware.fans import AcerFans
+from acerfancontrol.hardware.keyboard import AcerKeyboard
 from acerfancontrol.hardware.wmi import AcerWmi
 from acerfancontrol.logging_setup import setup_logging
 from acerfancontrol.paths import config_path
@@ -57,8 +58,9 @@ def run_engine() -> int:
 
     path = config_path()
     setup_logging(path.parent / "engine.log")
-    fans = AcerFans(AcerWmi())
-    engine = FanEngine(fans, path, server.broadcast)
+    firmware = AcerWmi()
+    fans = AcerFans(firmware)
+    engine = FanEngine(fans, AcerKeyboard(firmware), path, server.broadcast)
     try:
         signal.signal(signal.SIGBREAK, signal.default_int_handler)
         threading.Thread(target=_watch, args=(engine,), name="watchdog", daemon=True).start()

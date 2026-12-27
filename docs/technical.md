@@ -9,7 +9,8 @@ src/acerfancontrol/
   hardware/wbem.py      Windows Management Instrumentation (WMI) through ctypes
   hardware/wmi.py       the only place that calls the firmware
   hardware/fans.py      finds, reads and sets the fans, hands them back
-  engine/               loop, commands, pipe server, heat guard (no Qt)
+  hardware/keyboard.py  sets the keyboard colour
+  engine/               loop, commands, pipe server, heat guard, keyboard light (no Qt)
   curve.py              temperature to extra speed
   agents/               MCP server (same files as in TapoControl and AsusFanController)
   web/, tray.py, main.py, ...  the window program
@@ -22,7 +23,7 @@ The facts about the firmware and their sources are in `.agents/plans/fan-control
 
 | What | Where |
 |---|---|
-| Presets, curve, mode and engine log | `%ProgramData%\AcerFanController` (users may only read it) |
+| Presets, curve, mode, keyboard light and engine log | `%ProgramData%\AcerFanController` (users may only read it) |
 | Theme, MCP switches, window log | `%LOCALAPPDATA%\AcerFanController` |
 | Start with Windows | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `AcerFanController` |
 | MCP key | Windows Credential Manager, `Acer Fan Controller MCP` |

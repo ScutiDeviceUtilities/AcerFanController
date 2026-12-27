@@ -10,11 +10,23 @@ SET_BEHAVIOR = "SetGamingFanBehavior"
 GET_BEHAVIOR = "GetGamingFanBehavior"
 SET_SPEED = "SetGamingFanSpeed"
 GET_MISC = "GetGamingMiscSetting"
+SET_LED = "SetGamingLED"
+SET_KEYBOARD = "SetGamingKBBacklight"
+SET_ZONE = "SetGamingRgbKb"
 
 SUPPORTED_SENSORS = 0x00
 PERFORMANCE_MODE = 0x0B
 # With SetGamingMiscSetting absent, no performance mode or overclock can be written.
-ALLOWED = frozenset({GET_INFO, SET_BEHAVIOR, GET_BEHAVIOR, SET_SPEED, GET_MISC})
+ALLOWED = frozenset({GET_INFO, SET_BEHAVIOR, GET_BEHAVIOR, SET_SPEED, GET_MISC, SET_LED, SET_KEYBOARD, SET_ZONE})
+
+Color = tuple[int, int, int]  # red, green, blue, 0-255
+ZONES = (1, 2, 4, 8)
+# Bit 3: the keyboard. Bits 40-43: its zones.
+ZONES_ON = (0x08 | 0x0F << 40).to_bytes(16, "little")
+# Effect 0 (still), speed 0, brightness 100. Each colour is dimmed instead, which is proven on the AN515-58.
+STILL_LIGHT = bytes([0, 0, 100, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0])
+# The only input each of these may get.
+FIXED_INPUTS: dict[str, int | bytes] = {GET_MISC: PERFORMANCE_MODE, SET_LED: ZONES_ON, SET_KEYBOARD: STILL_LIGHT}
 
 MODE_NAMES = {0: "Quiet", 1: "Balanced", 4: "Performance", 5: "Turbo", 6: "Eco"}
 
@@ -50,8 +62,8 @@ class Fan:
 FANS = (Fan("CPU fan", Sensor.CPU_FAN, 0, 1), Fan("GPU fan", Sensor.GPU_FAN, 3, 4))
 
 
-def is_allowed(method: str, value: int) -> bool:
-    return method in ALLOWED and (method != GET_MISC or value == PERFORMANCE_MODE)
+def is_allowed(method: str, value: int | bytes) -> bool:
+    return method in ALLOWED and value == FIXED_INPUTS.get(method, value)
 
 
 def succeeded(answer: int) -> bool:
@@ -84,6 +96,10 @@ def behavior_value(answer: int, fan: Fan) -> int:
 
 def speed_input(fan: Fan, pct: int) -> int:
     return fan.speed_id | pct << 8
+
+
+def zone_input(zone: int, color: Color) -> bytes:
+    return bytes([zone, *color])
 
 
 def misc_value(answer: int) -> int:

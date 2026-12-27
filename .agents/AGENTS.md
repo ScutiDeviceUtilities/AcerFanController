@@ -3,7 +3,7 @@
 Fan controller for the Acer Nitro 5. The design is in `.agents/plans/fan-controller-spec.md`.
 
 ## Safety around the fans
-- The app never writes a performance mode, GPU clock, power limit or any other Acer setting. It writes fan behaviour and fan speed only.
+- The app never writes a performance mode, GPU clock, power limit or any other Acer setting. It writes fan behaviour, fan speed and the keyboard colour only.
 - The hardware cannot be tested on the development PC, which is an ASUS laptop. Say so in every report about hardware behaviour.
 - Write code from the interface facts in the spec. Never copy code from `opensense` or the Linux kernel: both are GPL.
 - Never end `AcerFanEngine.exe` by force: disable its task, then run `AcerFanEngine.exe --stop`.

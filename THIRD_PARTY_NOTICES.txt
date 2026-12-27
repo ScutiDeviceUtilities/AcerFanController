@@ -17,6 +17,7 @@ Sources of the firmware facts (credit only - no code included)
 --------------------------------------------------------------
 - OpenSense, https://github.com/archivesteak/opensense (GPL-3.0-or-later)
 - The Linux kernel driver acer-wmi (GPL)
+- Linuwu-Sense, https://github.com/0x7375646F/Linuwu-Sense (GPL)
 
 This is an independent project. It is not affiliated with or endorsed by Acer.
 Acer, Nitro and NitroSense are trademarks of Acer Inc.

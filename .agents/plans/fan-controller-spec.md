@@ -13,7 +13,7 @@ A Windows app that controls the fans of an Acer Nitro 5 and replaces NitroSense 
 - there is an installer and a portable ZIP;
 - the checks in section 11 pass on the real Nitro 5.
 
-**Left out:** performance modes, GPU overclock, CoolBoost, keyboard lighting, battery settings, automatic updates. OpenSense has these. The NitroSense key opens the window (`nitro_key.py`).
+**Left out:** performance modes, GPU overclock, CoolBoost, keyboard effects other than one still colour, battery settings, automatic updates. OpenSense has these. The NitroSense key opens the window (`nitro_key.py`).
 
 ## 2. What is known about the hardware
 
@@ -47,6 +47,19 @@ On a few other Acer models the percentage is the fan's real speed. There, a low 
 - Acer's quiet mode may ignore custom fan speeds.
 - Acer's own software can write over our settings after sleep.
 
+### 2.4 Keyboard light
+
+Sources: OpenSense at the same commit, Linuwu-Sense (`linuwu_sense.c`), and a kernel patch for the AN515-58 (patchew.org, 20260503062131.158944-1). Not tested by us.
+
+| Call | Input |
+|---|---|
+| `SetGamingLED` | `0x08 \| 0x0F << 40`: switches all four zones on. Some models have no switches, so a refusal is ignored |
+| `SetGamingKBBacklight` | 16 bytes: effect (0 is still), speed, brightness 0-100, ..., byte 9 is 1 |
+| `SetGamingRgbKb` | 4 bytes: zone (1, 2, 4 or 8), red, green, blue |
+
+- A model takes bytes or a number. The engine asks Windows which one.
+- The kernel patch dims by the colour itself, and that was tested on an AN515-58. The engine does the same and leaves the brightness byte at 100.
+
 ## 3. Structure
 
 New project `DeviceUtilities/AcerFanController`, made from a copy of `AsusFanController`. The two stay separate apps, so a change for one laptop cannot break the other.
@@ -74,7 +87,7 @@ New files in `src/acerfancontrol/`:
 
 WMI is called through `ctypes`. (The first design used `pywin32`, but it loads `win32com` by itself, which is not safe in a SYSTEM program.) Only the engine thread makes WMI calls.
 
-`hardware/wmi.py` allows only the five methods in 2.1, and `GetGamingMiscSetting` only with input `0x0B`. Anything else raises an error, and a test proves it. `SetGamingMiscSetting`, which changes performance mode and overclock, is not in the list.
+`hardware/wmi.py` allows only the methods in 2.1 and 2.4. `SetGamingLED` and `SetGamingKBBacklight` get one fixed input each, and `GetGamingMiscSetting` only with input `0x0B`. Anything else raises an error, and a test proves it. `SetGamingMiscSetting`, which changes performance mode and overclock, is not in the list.
 
 | Name | Value |
 |---|---|
@@ -121,6 +134,13 @@ In Automatic (Default) the app adds no heat rule. The firmware is in charge.
 | A firmware call never returns | the watchdog ends the engine after 30 seconds; the task starts it again within a minute |
 | Engine killed by force | fans keep the last command until the engine starts again |
 | No Acer interface on this PC | the engine stays idle and the window says why |
+
+### 4.5 Keyboard light
+- Off at first. Follows the CPU (default) or the GPU, through five ranges with a colour and a first temperature each.
+- A cooler range starts 2 °C below the edge. A GPU that is off counts as cold.
+- With smooth changes on, a new range fades in over one second, in steps of 0.1 s. A changed setting shows at once.
+- Sent again after sleep. A failure is shown on the Keyboard page, tried again after 30 seconds, and never changes the fans.
+- When it is turned off or the engine stops, the keyboard keeps its last colour.
 
 ## 5. State and settings
 
@@ -180,6 +200,7 @@ Do this with someone at the laptop, idle first, and stop at the first wrong resu
 6. Use the curve while a game runs. The fans must speed up as the temperature rises.
 7. Stop the engine with `AcerFanEngine.exe --stop`, with its task disabled first. The fans must return to Acer's control.
 8. Put the laptop to sleep, wake it, and check that the chosen mode still works.
+9. Turn on the keyboard light. All four zones must show the colour of the CPU temperature. Move the brightness slider, then repeat step 8 for the colour.
 
 ## 12. Limits
 - The app does not prove that the overclock caused the bluescreens. If they continue without NitroSense, the cause is something else, such as the GPU driver, memory or heat.

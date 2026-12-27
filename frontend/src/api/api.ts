@@ -10,6 +10,19 @@ export interface Preset { name: string; speeds: number[]; builtin: boolean }
 /** In °C and percent of extra speed. */
 export type CurvePoint = [temp: number, speed: number]
 
+/** First temperature in °C and colour as #rrggbb. A range ends where the next one starts. */
+export type LightRange = [start: number, color: string]
+export interface Lighting {
+  enabled: boolean
+  source: 'cpu' | 'gpu'
+  /** Fades from one colour to the next. */
+  transition: boolean
+  brightness: number
+  ranges: LightRange[]
+  /** Why the keyboard did not take the colour. */
+  error: string
+}
+
 export interface EngineState {
   /** The firmware answers. */
   ready: boolean
@@ -28,6 +41,7 @@ export interface EngineState {
   presets: Preset[]
   pollMs: number
   maxRpm: number
+  lighting: Lighting
 }
 /** `engine` is null while the fan engine is not running. */
 export interface AppState { engine: EngineState | null }
@@ -70,6 +84,7 @@ export interface Api {
   setCurve(points: CurvePoint[]): Promise<void>
   setPoll(ms: number): Promise<void>
   setMaxRpm(rpm: number): Promise<void>
+  setLighting(lighting: Lighting): Promise<void>
   getSettings(): Promise<Settings>
   saveSettings(settings: Settings): Promise<void>
   getVersion(): Promise<string>
@@ -100,6 +115,7 @@ export function hostApi({ call, on }: Host): Api {
     setCurve: (points) => call('set_curve', { points }),
     setPoll: (ms) => call('set_poll', { ms }),
     setMaxRpm: (rpm) => call('set_max_rpm', { rpm }),
+    setLighting: ({ error: _, ...lighting }) => call('set_lighting', lighting),
     getSettings: () => call('settings'),
     saveSettings: ({ autostart }) => call('save_settings', { autostart }),
     getVersion: () => call('version'),

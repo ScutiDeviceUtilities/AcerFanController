@@ -143,7 +143,7 @@ class Fans:
 
 fans = Fans()
 server = PipeServer(sys.argv[1])
-engine = FanEngine(fans, Path(sys.argv[2]), server.broadcast)
+engine = FanEngine(fans, None, Path(sys.argv[2]), server.broadcast)
 server.start(partial(handle_line, engine))
 print("up", flush=True)
 # The first hand-back must work, or the engine never counts as ready.

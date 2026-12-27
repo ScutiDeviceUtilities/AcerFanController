@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, NamedTuple
 
 from . import wbem
-from .protocol import FanControlError, is_allowed
+from .protocol import SET_KEYBOARD, SET_LED, SET_ZONE, FanControlError, is_allowed
 
 NAMESPACE = r"root\WMI"
 CLASS = "AcerGamingFunction"
@@ -33,12 +33,15 @@ class AcerWmi:
     def __init__(self) -> None:
         self._target: _Target | None = None
 
-    def call(self, method: str, value: int) -> int:
+    def call(self, method: str, value: int | bytes) -> int:
         if not is_allowed(method, value):
-            raise ValueError(f"{method}({value:#x}) is not allowed")
+            raise ValueError(f"{method}({value!r}) is not allowed")
         try:
             target = self._target = self._target or self._find()
-            return number(target.services.run(target.path, target.definition, method, [value]))
+            outputs = target.services.run(target.path, target.definition, method, [value])
+            if method in (SET_LED, SET_KEYBOARD, SET_ZONE) and set(outputs) <= {"ReturnValue"}:
+                return 0  # no status on this model: the call itself succeeded
+            return number(outputs)
         except wbem.WbemError as error:
             self.close()
             if error.code in wbem.ACCESS_DENIED:

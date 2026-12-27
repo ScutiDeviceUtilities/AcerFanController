@@ -10,6 +10,7 @@
   "set_curve": ["points"],
   "set_poll": ["ms"],
   "set_max_rpm": ["rpm"],
+  "set_lighting": ["enabled", "source", "transition", "brightness", "ranges"],
   "settings": [],
   "save_settings": ["autostart"],
   "version": [],

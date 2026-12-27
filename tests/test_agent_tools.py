@@ -16,14 +16,14 @@ from acerfancontrol.engine_client import EngineClient
 from acerfancontrol.fan_state import FanState
 from acerfancontrol.history import History
 from acerfancontrol.web.bridge import ApiError, Bridge
-from test_engine import FakeFans
+from test_engine import FakeFans, FakeKeyboard
 
 
 @pytest.fixture
 def app(qtbot, tmp_path):
     name = f"AcerFanTest-{uuid.uuid4().hex}"
     server = PipeServer(name)
-    engine = FanEngine(FakeFans(), tmp_path / "config.json", server.broadcast)
+    engine = FanEngine(FakeFans(), FakeKeyboard(), tmp_path / "config.json", server.broadcast)
     thread = threading.Thread(target=engine.run)
     thread.start()
     server.start(partial(handle_line, engine))
