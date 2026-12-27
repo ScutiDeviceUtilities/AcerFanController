@@ -53,7 +53,7 @@ Sources: OpenSense at the same commit, Linuwu-Sense (`linuwu_sense.c`), and a ke
 
 | Call | Input |
 |---|---|
-| `SetGamingLED` | `0x08 \| 0x0F << 40`: switches all four zones on. Some models have no switches, so a refusal is ignored |
+| `SetGamingLED` | 12 bytes on the AN515-58: `0x08 \| 0x0F << 40`: switches all four zones on. Some models have no switches, so a refusal is ignored |
 | `SetGamingKBBacklight` | 16 bytes: effect (0 is still), speed, brightness 0-100, ..., byte 9 is 1 |
 | `SetGamingRgbKb` | 4 bytes: zone (1, 2, 4 or 8), red, green, blue |
 

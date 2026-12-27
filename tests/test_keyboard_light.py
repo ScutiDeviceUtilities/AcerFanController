@@ -122,7 +122,7 @@ def test_bytes_for_the_firmware():
     AcerKeyboard(firmware).light_up()
     AcerKeyboard(firmware).paint((255, 45, 85))
     assert firmware.sent == [
-        ("SetGamingLED", "08000000000f00000000000000000000"),
+        ("SetGamingLED", "08000000000f000000000000"),
         ("SetGamingKBBacklight", "00006400000000000001000000000000"),
         *[("SetGamingRgbKb", f"{zone}ff2d55") for zone in ("01", "02", "04", "08")],
     ]
