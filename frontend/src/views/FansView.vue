@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import EngineNotice from '../fans/EngineNotice.vue'
+import FanControlDialog from '../fans/FanControlDialog.vue'
+import FanControlPanel from '../fans/FanControlPanel.vue'
 import HistoryPanel from '../fans/HistoryPanel.vue'
-import ModeTabs from '../fans/ModeTabs.vue'
 import { useEngine } from '../fans/useEngine'
 import { DEFAULT_GAUGE } from '../gauge/gauge-colors'
 import SpeedDial from '../gauge/SpeedDial.vue'
+import { narrow } from '../ui/narrow'
 
 const { loading, engine, last, usable } = useEngine()
-const tab = ref()
 const chips = computed(() => [
   { name: 'CPU', temp: engine.value?.cpuTemp ?? null, none: '–' },
   { name: 'GPU', temp: engine.value?.gpuTemp ?? null, none: usable.value ? 'Off' : '–' },
@@ -22,24 +23,20 @@ const chips = computed(() => [
   <div class="page">
     <h2 class="sr-only">Fans</h2>
     <EngineNotice />
-    <!-- The curve editor is as tall as the dial and the graph together. -->
-    <div class="board" :class="{ tall: tab === 'custom' }">
-      <SpeedDial class="at-dial" :chips="chips" :colors="last?.lighting.gauge ?? DEFAULT_GAUGE" :max-rpm="last?.maxRpm ?? 6000" :loading="loading" />
-      <ModeTabs v-if="last" class="at-modes" :engine="last" :disabled="!usable" @tab="tab = $event" />
-      <div v-else-if="loading" class="skeleton at-modes control-room" aria-hidden="true" />
-      <HistoryPanel class="at-graph" :poll-ms="last?.pollMs ?? 2000" />
+    <div class="board">
+      <SpeedDial :chips="chips" :colors="last?.lighting.gauge ?? DEFAULT_GAUGE" :max-rpm="last?.maxRpm ?? 6000" :loading="loading" />
+      <FanControlDialog v-if="narrow && last" :engine="last" :disabled="!usable" />
+      <div v-else-if="narrow && loading" class="skeleton control-row" aria-hidden="true" />
+      <HistoryPanel :poll-ms="last?.pollMs ?? 2000" />
     </div>
+    <FanControlPanel v-if="!narrow && last" :engine="last" :disabled="!usable" />
+    <div v-else-if="!narrow && loading" class="skeleton control-room" aria-hidden="true" />
   </div>
 </template>
 
 <style scoped>
 .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+.control-row { min-height: 60px; }
 .control-room { min-height: 190px; }
-@media (min-width: 1000px) {
-  .board { grid-template: "dial modes" auto "dial graph" 1fr / minmax(0, 1.25fr) minmax(0, 1fr); }
-  .board.tall { grid-template: "dial modes" auto "graph modes" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
-  .at-dial { grid-area: dial; }
-  .at-modes { grid-area: modes; }
-  .at-graph { grid-area: graph; }
-}
+@media (min-width: 1000px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

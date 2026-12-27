@@ -37,5 +37,6 @@ const shown = computed(() => lines.value.filter(({ id }) => !hidden.value.includ
 </template>
 
 <style scoped>
-.lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.lines { display: grid; grid-template: auto minmax(280px, 1fr) / minmax(0, 1fr); gap: 12px; }
+.lines > .moving-chart { height: auto; }
 </style>
