@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import ctypes
 import logging
+import time
+from collections.abc import Callable
 from ctypes import wintypes
+from pathlib import PureWindowsPath
 
-from PySide6.QtCore import QByteArray, Signal
+from PySide6.QtCore import QByteArray, QTimer, Signal
 from PySide6.QtWidgets import QWidget
 
 WM_INPUT = 0x00FF
@@ -16,6 +19,9 @@ KEYBOARD = (1, 6)  # HID usage page and usage
 RIM_TYPEKEYBOARD = 1
 KEY_UP, EXTENDED = 1, 2
 NITRO_SCAN, NITRO_VK = 0x75, 0xFF  # seen on a Nitro AN515-58; Windows has no name for the key
+RIVAL = "nitrosense.exe"  # opens on the same key: a splash after 0.3 s, its window after 3 s or more
+WATCH_S, WATCH_EVERY_MS = 15, 50
+PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +65,30 @@ _user32.GetRawInputData.argtypes = [
     wintypes.LPARAM, wintypes.UINT, wintypes.LPVOID, ctypes.POINTER(wintypes.UINT), wintypes.UINT,
 ]
 
+_user32.GetForegroundWindow.restype = wintypes.HWND
+_user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+_kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+_kernel32.OpenProcess.restype = wintypes.HANDLE
+_kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+_kernel32.QueryFullProcessImageNameW.argtypes = [
+    wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD),
+]
+
+
+def front_window() -> tuple[int, str]:
+    """The window in front and the file name of its program, in lower case."""
+    window = _user32.GetForegroundWindow() or 0
+    pid = wintypes.DWORD()
+    _user32.GetWindowThreadProcessId(window, ctypes.byref(pid))
+    process = _kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not process:
+        return window, ""
+    path = ctypes.create_unicode_buffer(1024)
+    size = wintypes.DWORD(len(path))
+    _kernel32.QueryFullProcessImageNameW(process, 0, path, ctypes.byref(size))
+    _kernel32.CloseHandle(process)
+    return window, PureWindowsPath(path.value).name.lower()
+
 
 def allow_foreground() -> None:
     """Only the program with the last input may open its window in front: send a mouse event that does nothing."""
@@ -72,7 +102,16 @@ def is_nitro_press(scan: int, flags: int, vk: int) -> bool:
 class NitroKey(QWidget):
     """A window that is never shown: Windows sends raw input to a window."""
 
-    pressed = Signal()
+    pressed = Signal()  # also sent again when NitroSense came in front after a press
+
+    def __init__(self, front: Callable[[], tuple[int, str]] = front_window) -> None:
+        super().__init__()
+        self._front = front
+        self._passed: set[int] = set()
+        self._until = 0.0
+        self._watch = QTimer(self)
+        self._watch.setInterval(WATCH_EVERY_MS)
+        self._watch.timeout.connect(self._stay_in_front)
 
     def listen(self) -> bool:
         device = _Device(*KEYBOARD, RIDEV_INPUTSINK, int(self.winId()))
@@ -84,9 +123,28 @@ class NitroKey(QWidget):
     def nativeEvent(self, kind: QByteArray | bytes | bytearray | memoryview, message: int) -> object:
         msg = wintypes.MSG.from_address(int(message))
         if msg.message == WM_INPUT and self._is_press(msg.lParam):
-            allow_foreground()
-            self.pressed.emit()
+            self._press()
         return False, 0
+
+    def _press(self) -> None:
+        self._passed.clear()
+        self._until = time.monotonic() + WATCH_S
+        self._watch.start()
+        self._come_forward()
+
+    def _come_forward(self) -> None:
+        allow_foreground()
+        self.pressed.emit()
+
+    def _stay_in_front(self) -> None:
+        if time.monotonic() > self._until:
+            self._watch.stop()
+            return
+        window, program = self._front()
+        # Once per window: when it comes back after that, the user chose it.
+        if program == RIVAL and window not in self._passed:
+            self._passed.add(window)
+            self._come_forward()
 
     def _is_press(self, handle: int) -> bool:
         data = _Input()

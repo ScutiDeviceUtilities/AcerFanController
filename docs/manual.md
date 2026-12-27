@@ -48,7 +48,8 @@ Stay at the laptop, start with it idle, and stop at the first wrong result.
 ## NitroSense key
 
 The key opens this app's window while the app runs, also from the tray. Turn on `Start with Windows` to have it after
-every restart. If NitroSense is still installed and running, the key opens NitroSense too.
+every restart. If NitroSense is still installed, the key opens NitroSense too, behind this app's window.
+Uninstall NitroSense to stop that; two fan programs should not run together anyway.
 
 ## If something is wrong
 
