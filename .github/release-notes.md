@@ -1,4 +1,4 @@
-Speeds up the fans of an Acer Nitro 5 when it gets hot. It cannot change a performance mode or a GPU clock.
+Speeds up the fans of an Acer Nitro 5 when it gets hot, and can colour its keyboard by temperature. It cannot change a performance mode or a GPU clock.
 
 **Not yet tested on an Acer laptop.** Follow [First run](https://github.com/ScutiDeviceUtilities/AcerFanController/blob/main/docs/manual.md#first-run) step by step before you rely on it.
 
