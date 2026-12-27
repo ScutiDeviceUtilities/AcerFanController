@@ -91,7 +91,7 @@ def build_tools(fans: FanState, methods: dict[str, Callable]) -> list[Category]:
             Tool("set_fan_mode", "Set the mode", "automatic: Acer's firmware decides. custom: follows the saved "
                  "temperature curve.", set_fan_mode),
             Tool("set_fan_speed", "Set a speed", "Holds one fan at an extra speed from 0 to 100 percent and changes to "
-                 "manual mode. At 90 C all fans go to full speed until it cools down.", set_fan_speed),
+                 "manual mode. The fan keeps it at every temperature.", set_fan_speed),
             Tool("apply_fan_preset", "Use a preset", "Holds all fans at the speeds of a preset, by its name in "
                  "get_fan_settings.", apply_fan_preset),
         ]),
@@ -102,8 +102,8 @@ def build_tools(fans: FanState, methods: dict[str, Callable]) -> list[Category]:
         ]),
         Category("settings", "Curve and settings", "Change the curve, poll interval and highest RPM.", [
             Tool("set_fan_curve", "Set the curve", "2 to 20 points of [temperature in C, percent], temperatures rising "
-                 "from 0 to 100. The hotter of CPU and GPU counts. Replaces the saved curve. From 90 C "
-                 "it is 100 percent.",
+                 "from 0 to 100. The hotter of CPU and GPU counts. Replaces the saved curve. "
+                 "Nothing is added at high temperatures: end the curve at 100 percent.",
                  set_fan_curve),
             Tool("set_poll_interval", "Set the poll interval", "How often the engine reads the sensors, 500 to "
                  "10000 ms.", set_poll_interval),
