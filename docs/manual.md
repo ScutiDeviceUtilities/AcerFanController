@@ -39,6 +39,11 @@ Stay at the laptop, start with it idle, and stop at the first wrong result.
 6. Let the laptop sleep, wake it, and check that the chosen mode still works.
 7. Stop the engine as described below. The fans must follow Acer's own control again.
 
+## NitroSense key
+
+The key opens this app's window while the app runs, also from the tray. Turn on `Start with Windows` to have it after
+every restart. If NitroSense is still installed and running, the key opens NitroSense too.
+
 ## If something is wrong
 
 - Choose Automatic (Default). Acer's firmware then controls the fans.

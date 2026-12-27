@@ -61,6 +61,7 @@ export function demoApi(delay = 150, sample = (new URLSearchParams(location.sear
 
   return {
     getState: async () => { await wait(); return state() },
+    getHistory: async () => { await wait(); return [] },
     getReport: async () => { await wait(); if (sample === 'missing') throw new ApiError('offline', 'The fan engine is not running.'); return sample === 'starting' ? { ...REPORT, model: 'Another laptop', fans: [], answers: [], performanceMode: '', error: engine.error } : REPORT },
     setMode: async (mode) => { await reach(); show({ mode, preset: null, fans: engine.fans.map((fan) => ({ ...fan, pct: mode === 'automatic' ? null : 0, rpm: AUTO_RPM })) }) },
     setSpeed: async (fan, pct) => { await reach(); run(engine.fans.map((one, n) => n === fan ? pct : one.pct), null) },
@@ -82,6 +83,7 @@ export function demoApi(delay = 150, sample = (new URLSearchParams(location.sear
     copyMcp: async () => { await wait() },
     newMcpKey: async () => { await wait() },
     on: (event, handler) => {
+      if (event === 'history') return () => {}
       const group = (event === 'mcp' ? mcpHandlers : handlers) as Set<(data: Events[typeof event]) => void>
       group.add(handler)
       return () => { group.delete(handler) }

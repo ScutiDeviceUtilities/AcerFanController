@@ -1,5 +1,6 @@
 {
   "state": [],
+  "history": [],
   "report": [],
   "set_mode": ["mode"],
   "set_speed": ["fan", "pct"],

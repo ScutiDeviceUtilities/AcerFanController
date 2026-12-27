@@ -32,6 +32,8 @@ export interface EngineState {
 /** `engine` is null while the fan engine is not running. */
 export interface AppState { engine: EngineState | null }
 
+export interface Reading { at: number; cpu: number; gpu: number | null; rpms: number[] }
+
 export interface HardwareReport {
   model: string
   bios: string
@@ -50,10 +52,13 @@ export interface McpCategory { id: string; title: string; hint: string; on: bool
 export interface Mcp { enabled: boolean; running: boolean; error: string; url: string; categories: McpCategory[] }
 export type McpClient = 'claude' | 'codex' | 'json'
 
-export interface Events { state: AppState; mcp: Mcp }
+/** `history` comes each time the window is shown again. */
+export interface Events { state: AppState; history: Reading[]; mcp: Mcp }
 
 export interface Api {
   getState(): Promise<AppState>
+  /** The last ten minutes, also from while the page was closed. */
+  getHistory(): Promise<Reading[]>
   /** Reads the hardware again; changes nothing. */
   getReport(): Promise<HardwareReport>
   setMode(mode: 'automatic' | 'custom'): Promise<void>
@@ -85,6 +90,7 @@ export interface Api {
 export function hostApi({ call, on }: Host): Api {
   return {
     getState: () => call('state'),
+    getHistory: () => call('history'),
     getReport: () => call('report'),
     setMode: (mode) => call('set_mode', { mode }),
     setSpeed: (fan, pct) => call('set_speed', { fan, pct }),
