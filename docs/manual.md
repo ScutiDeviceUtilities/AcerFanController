@@ -44,6 +44,7 @@ Stay at the laptop, start with it idle, and stop at the first wrong result.
 5. Choose Automatic (Override) and start a game. The fans must get faster as the temperature rises.
 6. Let the laptop sleep, wake it, and check that the chosen mode still works.
 7. Turn on the light on the Keyboard page. All four zones must show the colour of the CPU temperature.
+   With `CPU left, GPU right` and a game running, the right half must show the colour of the GPU.
 8. Stop the engine as described below. The fans must follow Acer's own control again.
 
 ## Keyboard light
@@ -52,6 +53,9 @@ The Keyboard page colours the keyboard by the temperature of the CPU or the GPU.
 
 - **Same as the gauges:** the blended colour that the dial shows at this temperature. Change the colours in Settings.
 - **My own colours:** 2 to 8 colours, and where each one starts.
+
+Beside the title, choose what it follows: the CPU, the GPU, or `CPU left, GPU right`. With the last one, the whole
+keyboard follows the CPU while the GPU is off.
 
 You can also set the brightness and whether colours fade. It needs a four-zone RGB keyboard.
 After you turn it off, the keyboard keeps its last colour.

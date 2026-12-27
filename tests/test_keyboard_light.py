@@ -59,6 +59,23 @@ def test_the_gpu_can_lead_and_is_cold_while_off(lit):
     assert rig.keyboard.calls == ["on", GREEN, BLUE]
 
 
+def test_each_half_follows_its_chip_while_the_gpu_is_on(lit):
+    rig = lit(temp=40, gpu=55, source="auto")
+    assert (rig.keyboard.calls, rig.keyboard.right) == (["on", BLUE], [GREEN])
+    rig.poll(temp=55)  # the right half already has its colour
+    assert (rig.keyboard.calls, rig.keyboard.right) == (["on", BLUE, GREEN], [GREEN])
+    rig.poll(temp=90)
+    rig.fans.gpu = None
+    rig.poll()
+    assert (rig.keyboard.calls[-1], rig.keyboard.right) == (RED, [GREEN, RED])
+
+
+@pytest.mark.parametrize(("source", "color"), [("cpu", RED), ("gpu", GREEN)])
+def test_one_chip_colours_both_halves(lit, source, color):
+    rig = lit(temp=90, gpu=55, source=source)
+    assert rig.keyboard.calls == ["on", color] and rig.keyboard.right == [color]
+
+
 def test_no_flicker_at_the_edge_of_a_range():
     assert [range_at(DEFAULT_RANGES, temp, 1) for temp in (50, 49, 48)] == [1, 1, 0]
     assert range_at(DEFAULT_RANGES, 90, 0) == 4
@@ -148,11 +165,12 @@ class Firmware:
 def test_bytes_for_the_firmware():
     firmware = Firmware(refuse=["SetGamingLED"])  # not every model has the switches
     AcerKeyboard(firmware).light_up()
-    AcerKeyboard(firmware).paint((255, 45, 85))
+    AcerKeyboard(firmware).paint(0, (255, 45, 85))
+    AcerKeyboard(firmware).paint(1, (0, 0, 255))
     assert firmware.sent == [
         ("SetGamingLED", "08000000000f000000000000"),
         ("SetGamingKBBacklight", "00006400000000000001000000000000"),
-        *[("SetGamingRgbKb", f"{zone}ff2d55") for zone in ("01", "02", "04", "08")],
+        *[("SetGamingRgbKb", value) for value in ("01ff2d55", "02ff2d55", "040000ff", "080000ff")],
     ]
     with pytest.raises(FanControlError, match="refused SetGamingRgbKb"):
-        AcerKeyboard(Firmware(refuse=["SetGamingRgbKb"])).paint(RED)
+        AcerKeyboard(Firmware(refuse=["SetGamingRgbKb"])).paint(0, RED)

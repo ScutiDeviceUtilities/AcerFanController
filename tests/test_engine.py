@@ -40,7 +40,7 @@ class FakeFans:
 
 class FakeKeyboard:
     def __init__(self):
-        self.calls, self.fails, self.tries = [], False, 0
+        self.calls, self.right, self.fails, self.tries = [], [], False, 0  # calls: the left half
 
     def light_up(self):
         self.tries += 1
@@ -48,8 +48,8 @@ class FakeKeyboard:
             raise FanControlError("no light")
         self.calls.append("on")
 
-    def paint(self, color):
-        self.calls.append(color)
+    def paint(self, half, color):
+        (self.right if half else self.calls).append(color)
 
 
 class Rig:

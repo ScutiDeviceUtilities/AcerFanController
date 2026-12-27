@@ -8,7 +8,7 @@ cannot overclock: it has no way to change a performance mode, GPU clock or power
 - **Automatic (Default):** Acer's firmware controls the fans.
 - **Automatic (Override):** a curve sets extra speed from the hotter of CPU and GPU. Short temperature jumps do not move the fans up and down.
 - **Manual:** extra speed per fan. The fans keep it at every temperature.
-- **Keyboard light:** follows the colours of the gauges, or your own colour for each range of CPU or GPU temperature, with brightness and smooth changes.
+- **Keyboard light:** follows the colours of the gauges, or your own colour for each range of CPU or GPU temperature, or CPU on the left half and GPU on the right half, with brightness and smooth changes.
 - Presets, history, tray icon, a hardware report, and optional access for AI agents (MCP).
 
 A percentage is extra speed on top of Acer's own. 0 % is Acer's automatic speed, so the app does not make fans quieter.

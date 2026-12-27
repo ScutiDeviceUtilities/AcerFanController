@@ -20,7 +20,8 @@ PERFORMANCE_MODE = 0x0B
 ALLOWED = frozenset({GET_INFO, SET_BEHAVIOR, GET_BEHAVIOR, SET_SPEED, GET_MISC, SET_LED, SET_KEYBOARD, SET_ZONE})
 
 Color = tuple[int, int, int]  # red, green, blue, 0-255
-ZONES = (1, 2, 4, 8)
+# From left to right, in two halves.
+HALVES = ((1, 2), (4, 8))
 # Bit 3: the keyboard. Bits 40-43: its zones.
 ZONES_ON = (0x08 | 0x0F << 40).to_bytes(12, "little")
 # Effect 0 (still), speed 0, brightness 100. Each colour is dimmed instead, which is proven on the AN515-58.

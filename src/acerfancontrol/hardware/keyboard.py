@@ -23,8 +23,9 @@ class AcerKeyboard:
             log.info("No switches for the keyboard zones: %s", error)  # some models have none
         self._write(protocol.SET_KEYBOARD, protocol.STILL_LIGHT)
 
-    def paint(self, color: Color) -> None:
-        for zone in protocol.ZONES:
+    def paint(self, half: int, color: Color) -> None:
+        """Half 0 is the left one, half 1 the right one."""
+        for zone in protocol.HALVES[half]:
             self._write(protocol.SET_ZONE, protocol.zone_input(zone, color))
 
     def _write(self, method: str, value: bytes) -> None:

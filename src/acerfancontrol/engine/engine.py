@@ -240,8 +240,7 @@ class FanEngine:
         if not light.enabled:
             self._light.off()
         elif now is not None:
-            # A GPU that is off counts as cold.
-            self._light.follow(light, now.cpu_temp if light.source == "cpu" else now.gpu_temp or 0, changed)
+            self._light.follow(light, now.cpu_temp, now.gpu_temp, changed)
 
     def _resend(self) -> None:
         if self._mode == Mode.CUSTOM:
