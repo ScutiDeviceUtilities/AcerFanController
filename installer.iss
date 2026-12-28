@@ -9,7 +9,7 @@
 ; Never change AppId: Setup finds an installed copy by it.
 AppId=Acer Fan Controller
 AppName=Acer Fan Controller
-AppVersion=0.1.12
+AppVersion=0.1.13
 DefaultDirName={autopf}\{#AppFolder}
 ; Asked at the first install and when the app is moved. installer_engine.iss refuses a folder that normal users can change.
 DisableDirPage=no
