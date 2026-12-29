@@ -3,7 +3,7 @@
 A Windows app that speeds up the fans of an Acer Nitro 5 when it gets hot. It replaces NitroSense for that one job and
 cannot overclock: it has no way to change a performance mode, GPU clock or power limit.
 
-> **Not yet tried on a real Acer laptop.** Do the [first run](docs/manual.md#first-run) step by step.
+> **Used on one Acer laptop so far, a Nitro AN515-58.** Do the [first run](docs/manual.md#first-run) step by step.
 
 - **Automatic (Default):** Acer's firmware controls the fans.
 - **Automatic (Override):** a curve sets extra speed from the hotter of CPU and GPU. Short temperature jumps do not move the fans up and down.
