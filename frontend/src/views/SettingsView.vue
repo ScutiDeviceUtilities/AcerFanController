@@ -2,6 +2,7 @@
 import { reactive, ref, useId, watch } from 'vue'
 import { useApi } from '../api/api'
 import EngineNotice from '../fans/EngineNotice.vue'
+import FanRangeField from '../fans/FanRangeField.vue'
 import { useEngine } from '../fans/useEngine'
 import GaugeColorsPanel from '../gauge/GaugeColorsPanel.vue'
 import { change, useData } from '../lib/data'
@@ -24,8 +25,8 @@ const { data, error, restart } = useData('settings')
 const { last, usable } = useEngine()
 const page = ref<HTMLFormElement>()
 const button = ref<HTMLButtonElement>()
-const errors = reactive({ maxRpm: '', server: '' })
-const form = reactive({ autostart: false, pollMs: 2000, maxRpm: 6000 })
+const errors = reactive({ rpm: '', server: '' })
+const form = reactive({ autostart: false, nitroKey: null as boolean | null, pollMs: 2000, minRpm: 3000, maxRpm: 6000 })
 const saved = { ...form }
 type Form = typeof form
 /** New data never replaces what the user is changing. */
@@ -35,18 +36,30 @@ function take(next: Partial<Form>) {
     Object.assign(saved, { [name]: next[name] })
   }
 }
-watch(data, (now) => { if (now) take({ autostart: now.autostart }) }, { immediate: true })
-watch(last, (now) => { if (now) take({ pollMs: now.pollMs, maxRpm: now.maxRpm }) }, { immediate: true })
+watch(data, (now) => { if (now) take({ autostart: now.autostart, nitroKey: now.nitroKey }) }, { immediate: true })
+watch(last, (now) => { if (now) take({ pollMs: now.pollMs, minRpm: now.minRpm, maxRpm: now.maxRpm }) }, { immediate: true })
+
+/** An unsaved range would hide the detected one. */
+function showSavedRange() {
+  Object.assign(form, { minRpm: saved.minRpm, maxRpm: saved.maxRpm })
+  errors.rpm = ''
+}
+function rangeError(lowest: number, highest: number) {
+  if (!Number.isInteger(highest) || highest < 1000 || highest > 20_000) return 'Enter a whole number from 1,000 to 20,000 as the highest speed.'
+  if (!Number.isInteger(lowest) || lowest < 0 || lowest > highest - 500) return 'Enter a whole number as the lowest speed, at least 500 below the highest.'
+  return ''
+}
 
 async function save() {
-  const { autostart, pollMs, maxRpm } = form
+  const { autostart, nitroKey, pollMs, minRpm, maxRpm } = form
   errors.server = ''
-  errors.maxRpm = maxRpm === saved.maxRpm || (Number.isInteger(maxRpm) && maxRpm >= 1000 && maxRpm <= 20_000) ? '' : 'Enter a whole number from 1,000 to 20,000.'
-  if (errors.maxRpm) return focusError(page.value)
+  const rangeChanged = minRpm !== saved.minRpm || maxRpm !== saved.maxRpm
+  errors.rpm = rangeChanged ? rangeError(minRpm, maxRpm) : ''
+  if (errors.rpm) return focusError(page.value)
   const result = await press(button.value!, async () => {
-    if (autostart !== saved.autostart) await change(api, 'settings', () => ({ autostart }), () => api.saveSettings({ autostart }))
+    if (autostart !== saved.autostart || nitroKey !== saved.nitroKey) await change(api, 'settings', () => ({ autostart, nitroKey }), () => api.saveSettings({ autostart, nitroKey }))
     if (pollMs !== saved.pollMs) { await api.setPoll(pollMs); saved.pollMs = pollMs }
-    if (maxRpm !== saved.maxRpm) { await api.setMaxRpm(maxRpm); saved.maxRpm = maxRpm }
+    if (rangeChanged) { await api.setRpmRange(minRpm, maxRpm); Object.assign(saved, { minRpm, maxRpm }) }
   }, { lazy: true, loading: 'Saving', done: 'Saved' })
   if (result && !result.ok) errors.server = errorText(result.error)
 }
@@ -63,6 +76,7 @@ async function save() {
         <section class="panel">
           <h3>App</h3>
           <label class="switch"><span>Start with Windows<span class="hint">Starts in the tray, without a window. The fan engine always starts with Windows.</span></span><input v-model="form.autostart" type="checkbox" role="switch"></label>
+          <label v-if="form.nitroKey !== null" class="switch"><span>NitroSense key opens this app<span class="hint">Works while the app runs, also from the tray.</span></span><input v-model="form.nitroKey" type="checkbox" role="switch"></label>
           <div class="field">
             <span class="label">Theme</span>
             <SelectMenu :value="theme" label="Theme" :options="THEMES" @update:value="theme = $event as Theme" />
@@ -80,12 +94,7 @@ async function save() {
             </div>
             <p :id="`${id}-poll-hint`" class="hint">A shorter time reacts faster to heat and uses a little more power.</p>
           </div>
-          <div class="field">
-            <label :for="`${id}-rpm`">Highest fan speed, in RPM</label>
-            <input :id="`${id}-rpm`" v-model.number="form.maxRpm" type="number" min="1000" max="20000" step="100" inputmode="numeric" placeholder="6000" :disabled="!usable" :aria-invalid="!!errors.maxRpm" :aria-describedby="`${id}-rpm-hint ${id}-rpm-error`">
-            <p :id="`${id}-rpm-hint`" class="hint">What your fans reach at full speed. The scale on the dial ends here and starts at about half of it. It does not limit the fans.</p>
-            <p :id="`${id}-rpm-error`" class="field-error">{{ errors.maxRpm }}</p>
-          </div>
+          <FanRangeField v-model:lowest="form.minRpm" v-model:highest="form.maxRpm" :detecting="last?.detecting ?? null" :disabled="!usable" :error="errors.rpm" @detect="showSavedRange" />
         </section>
       </div>
       <div class="page-foot">

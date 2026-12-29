@@ -47,6 +47,13 @@ Stay at the laptop, start with it idle, and stop at the first wrong result.
    With `CPU left, GPU right` and a game running, the right half must show the colour of the GPU.
 8. Stop the engine as described below. The fans must follow Acer's own control again.
 
+## Fan speed range
+
+The RPM scale on the dial starts and ends at the two speeds under Settings, `Fan speed range`. `Detect` measures them:
+Acer's own speed for up to 2 minutes, then full speed for up to 30 seconds. Start it while the laptop is cool and idle,
+because Acer's own speed rises with the heat. Your mode comes back at the end. `Stop`, or any change of mode or speed,
+ends it early. The range does not limit the fans.
+
 ## Keyboard light
 
 The Keyboard page colours the keyboard by the temperature of the CPU or the GPU. It is off at first. Choose one of two:
@@ -62,9 +69,13 @@ After you turn it off, the keyboard keeps its last colour.
 
 ## NitroSense key
 
-The key opens this app's window while the app runs, also from the tray. Turn on `Start with Windows` to have it after
-every restart. If NitroSense is still installed, the key opens NitroSense too, behind this app's window.
+The key opens this app's window while the app runs, also from the tray. Press it again while you use the window to hide
+it in the tray. If the window is behind another one, the key brings it to the front. Turn on `Start with Windows` to
+have it after every restart. If NitroSense is still installed, the key opens NitroSense too, behind this app's window.
 Uninstall NitroSense to stop that; two fan programs should not run together anyway.
+
+Settings, `NitroSense key opens this app` turns this off. The switch shows only on a laptop that has the key. Windows
+cannot tell, so the app knows the AN515-58, and any other model after the key was pressed once while the app runs.
 
 ## If something is wrong
 

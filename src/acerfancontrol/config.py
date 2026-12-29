@@ -13,6 +13,9 @@ from .lighting import Lighting, saved_lighting
 
 MIN_POLL_INTERVAL_MS = 500
 MAX_POLL_INTERVAL_MS = 10000
+MIN_HIGHEST_RPM = 1000
+MAX_RPM = 20000
+MIN_RPM_SPAN = 500
 
 
 class Mode(StrEnum):
@@ -65,6 +68,7 @@ class AppConfig:
     poll_interval_ms: int = 2000
     # What the fans reach at full speed. Only the dial on the Fans page uses it; it limits nothing.
     max_fan_rpm: int = 6000
+    min_fan_rpm: int = 3000  # where that dial starts
     lighting: Lighting = field(default_factory=Lighting)
 
     @staticmethod
@@ -83,6 +87,7 @@ def save_config(path: Path, config: AppConfig) -> None:
         "last_mode": config.last_mode.value,
         "poll_interval_ms": config.poll_interval_ms,
         "max_fan_rpm": config.max_fan_rpm,
+        "min_fan_rpm": config.min_fan_rpm,
         "lighting": asdict(config.lighting),
     }
     # Write beside the target, then swap it in: a crash mid-write leaves only
@@ -121,6 +126,8 @@ def load_config(path: Path) -> AppConfig:
         if not curve_points:
             curve_points = list(defaults.curve_points)
 
+        highest = _positive_int(data.get("max_fan_rpm"), defaults.max_fan_rpm)
+
         return AppConfig(
             presets=presets,
             curve_points=curve_points,
@@ -130,7 +137,10 @@ def load_config(path: Path) -> AppConfig:
             poll_interval_ms=_clamped_int(
                 data.get("poll_interval_ms"), defaults.poll_interval_ms, MIN_POLL_INTERVAL_MS, MAX_POLL_INTERVAL_MS
             ),
-            max_fan_rpm=_positive_int(data.get("max_fan_rpm"), defaults.max_fan_rpm),
+            max_fan_rpm=highest,
+            # Files from before 0.1.14 have only the highest speed.
+            min_fan_rpm=_clamped_int(data.get("min_fan_rpm"), highest // 2000 * 1000,
+                                     0, max(0, highest - MIN_RPM_SPAN)),
             lighting=saved_lighting(data.get("lighting")),
         )
     except (KeyError, TypeError, ValueError):

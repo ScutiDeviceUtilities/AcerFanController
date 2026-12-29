@@ -13,7 +13,7 @@ A Windows app that controls the fans of an Acer Nitro 5 and replaces NitroSense 
 - there is an installer and a portable ZIP;
 - the checks in section 11 pass on the real Nitro 5.
 
-**Left out:** performance modes, GPU overclock, CoolBoost, keyboard effects other than one still colour, battery settings, automatic updates. OpenSense has these. The NitroSense key opens the window (`nitro_key.py`).
+**Left out:** performance modes, GPU overclock, CoolBoost, keyboard effects other than one still colour, battery settings, automatic updates. OpenSense has these. The NitroSense key opens the window, or hides it in the tray when it is the active window (`nitro_key.py`), unless the user turned it off in Settings. That switch shows only on a known model or after the key was heard once (`nitro_choice.py`).
 
 ## 2. What is known about the hardware
 
@@ -150,7 +150,7 @@ In Automatic (Default) the app adds no heat rule. The firmware is in charge.
 
 Each fan in the state has `name`, `rpm` and `pct` (`null` when the firmware controls it). The state has `cpuTemp`, `gpuTemp` (`null` when the GPU is off) and `temp`, the hotter one. The ASUS field `estimated` goes away.
 
-Settings: presets, curve, last mode, read interval (500 to 10000 ms, default 2000) and highest RPM (default 6000, used only for the dial on the Fans page, whose RPM scale starts at about half of it). The gauge colours (green 50, yellow 65, orange 75, red 85 °C at first) are stored with the keyboard light.
+Settings: presets, curve, last mode, read interval (500 to 10000 ms, default 2000) and lowest and highest RPM (default 3000 and 6000, used only for the RPM scale of the dial on the Fans page). Detect in Settings measures both (`engine/range_test.py`): Acer's own speed for 30 to 120 seconds, then 100 % for 12 to 30 seconds, each until the fans are steady, then the old speeds come back. A change of mode or speed, Stop, sleep or three failed readings end it early. The gauge colours (green 50, yellow 65, orange 75, red 85 °C at first) are stored with the keyboard light.
 
 Built-in presets: Light 30 %, Medium 50 %, Strong 70 %, Maximum 100 %. The ASUS names Performance and Turbo are not used, because Acer uses them for its overclocking modes.
 

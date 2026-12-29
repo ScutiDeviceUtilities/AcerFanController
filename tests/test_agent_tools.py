@@ -30,7 +30,7 @@ def app(qtbot, tmp_path):
     client = EngineClient(name)
     app = type("App", (), {})()
     app.qtbot, app.client, app.fans = qtbot, client, FanState(client)
-    app.methods = build_methods(client, app.fans, History(), None)
+    app.methods = build_methods(client, app.fans, History(), None, None)
     app.box = ToolBox(build_tools(app.fans, app.methods), lambda: "", lambda _text: None)
     client.start()
     qtbot.waitUntil(lambda: bool(app.fans.engine and app.fans.engine["ready"] and app.fans.engine["temp"]))
@@ -74,7 +74,8 @@ def test_settings_and_presets(app):
     assert "Night" not in [p["name"] for p in call(app, "delete_fan_preset", name="Night")["presets"]]
     assert call(app, "set_fan_curve", points=[[30, 25], [70, 90]])["curve_temp_c_and_percent"] == [[30, 25], [70, 90]]
     assert call(app, "set_poll_interval", ms=1000)["poll_ms"] == 1000
-    assert call(app, "set_max_rpm", rpm=6000)["max_rpm"] == 6000
+    now = call(app, "set_max_rpm", rpm=3200)
+    assert (now["min_rpm"], now["max_rpm"]) == (2700, 3200)
 
 
 @pytest.mark.parametrize("tool, arguments", [

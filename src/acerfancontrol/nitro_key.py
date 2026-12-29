@@ -21,6 +21,7 @@ KEY_UP, EXTENDED = 1, 2
 NITRO_SCAN, NITRO_VK = 0x75, 0xFF  # seen on a Nitro AN515-58; Windows has no name for the key
 RIVAL = "nitrosense.exe"  # opens on the same key: a splash after 0.3 s, its window after 3 s or more
 WATCH_S, WATCH_EVERY_MS = 15, 50
+REPEAT_S = 1.2  # Windows waits up to 1 s before a held key repeats
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 
 log = logging.getLogger(__name__)
@@ -95,20 +96,30 @@ def allow_foreground() -> None:
     _user32.mouse_event(0, 0, 0, 0, 0)
 
 
-def is_nitro_press(scan: int, flags: int, vk: int) -> bool:
-    return scan == NITRO_SCAN and vk == NITRO_VK and bool(flags & EXTENDED) and not flags & KEY_UP
+def is_nitro_key(scan: int, flags: int, vk: int) -> bool:
+    return scan == NITRO_SCAN and vk == NITRO_VK and bool(flags & EXTENDED)
 
 
 class NitroKey(QWidget):
     """A window that is never shown: Windows sends raw input to a window."""
 
+    heard = Signal()  # every press, also when the key may not open the window
     pressed = Signal()  # also sent again when NitroSense came in front after a press
+    dismissed = Signal()  # a press while the app's window is in use
 
-    def __init__(self, front: Callable[[], tuple[int, str]] = front_window) -> None:
+    def __init__(
+        self,
+        wanted: Callable[[], bool] = lambda: True,
+        in_use: Callable[[], bool] = lambda: False,
+        front: Callable[[], tuple[int, str]] = front_window,
+    ) -> None:
         super().__init__()
+        self._wanted = wanted
+        self._in_use = in_use
         self._front = front
         self._passed: set[int] = set()
         self._until = 0.0
+        self._down_at: float | None = None
         self._watch = QTimer(self)
         self._watch.setInterval(WATCH_EVERY_MS)
         self._watch.timeout.connect(self._stay_in_front)
@@ -122,11 +133,26 @@ class NitroKey(QWidget):
 
     def nativeEvent(self, kind: QByteArray | bytes | bytearray | memoryview, message: int) -> object:
         msg = wintypes.MSG.from_address(int(message))
-        if msg.message == WM_INPUT and self._is_press(msg.lParam):
-            self._press()
+        if msg.message == WM_INPUT:
+            self._read(msg.lParam)
         return False, 0
 
+    def _key(self, up: bool) -> None:
+        now = time.monotonic()
+        before, self._down_at = self._down_at, None if up else now
+        # The time limit is for a release that Windows did not report, as on the lock screen.
+        held = before is not None and now - before < REPEAT_S
+        if not up and not held:
+            self._press()
+
     def _press(self) -> None:
+        self.heard.emit()
+        if not self._wanted():
+            return
+        if self._in_use():
+            self._watch.stop()
+            self.dismissed.emit()
+            return
         self._passed.clear()
         self._until = time.monotonic() + WATCH_S
         self._watch.start()
@@ -137,7 +163,7 @@ class NitroKey(QWidget):
         self.pressed.emit()
 
     def _stay_in_front(self) -> None:
-        if time.monotonic() > self._until:
+        if time.monotonic() > self._until or not self._wanted():
             self._watch.stop()
             return
         window, program = self._front()
@@ -146,13 +172,14 @@ class NitroKey(QWidget):
             self._passed.add(window)
             self._come_forward()
 
-    def _is_press(self, handle: int) -> bool:
+    def _read(self, handle: int) -> None:
         data = _Input()
         size = wintypes.UINT(ctypes.sizeof(data))
         got = _user32.GetRawInputData(
             handle, RID_INPUT, ctypes.byref(data), ctypes.byref(size), ctypes.sizeof(_Header)
         )
         if got != ctypes.sizeof(data) or data.header.type != RIM_TYPEKEYBOARD:
-            return False
+            return
         key = data.keyboard
-        return is_nitro_press(key.scan, key.flags, key.vk)
+        if is_nitro_key(key.scan, key.flags, key.vk):
+            self._key(bool(key.flags & KEY_UP))

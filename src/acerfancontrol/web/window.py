@@ -67,7 +67,8 @@ class WebWindow(QMainWindow):
         self.resize(1200, 820)
 
     def show_window(self) -> None:
-        self.showNormal()
+        self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)  # stays maximized
+        self.show()
         self.raise_()
         self.activateWindow()
 

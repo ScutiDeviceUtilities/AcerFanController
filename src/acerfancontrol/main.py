@@ -45,6 +45,7 @@ def run_window() -> int:
     from .history import History
     from .instance import acquire_instance_lock, serve_instance, wake_running_instance
     from .logging_setup import setup_logging
+    from .nitro_choice import NitroChoice
     from .nitro_key import NitroKey
     from .paths import assets_dir
     from .tray import NAME, Tray
@@ -73,7 +74,11 @@ def run_window() -> int:
     fans = FanState(client)
     history = History()
     fans.changed.connect(lambda: history.record(fans.engine))
-    methods = build_methods(client, fans, history, autostart)
+    nitro = NitroChoice(
+        {name: bool(saved.value(name, name == "nitro_key", type=bool)) for name in ("nitro_key", "nitro_key_seen")},
+        saved.setValue,
+    )
+    methods = build_methods(client, fans, history, autostart, nitro)
     box = ToolBox(
         build_tools(fans, methods), lambda: str(saved.value("mcp", "")), lambda text: saved.setValue("mcp", text)
     )
@@ -101,8 +106,10 @@ def run_window() -> int:
     tray = Tray(icon, window, client, fans)
     tray.show()
     serve_instance(window)
-    nitro_key = NitroKey()
+    nitro_key = NitroKey(lambda: nitro.wanted, window.isActiveWindow)
+    nitro_key.heard.connect(lambda: bridge.send("settings", methods["settings"]()) if nitro.found() else None)
     nitro_key.pressed.connect(window.show_window)
+    nitro_key.dismissed.connect(window.hide)
     nitro_key.listen()
     client.start()
     mcp.follow_switch()

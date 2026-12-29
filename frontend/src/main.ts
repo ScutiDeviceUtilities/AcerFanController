@@ -23,6 +23,7 @@ api.on('state', (state) => {
 api.on('history', (readings) => { history.value = readings })
 api.getHistory().then((readings) => { if (readings.length) history.value = readings }, () => {})
 api.on('mcp', (mcp) => put(api, 'mcp', mcp))
+api.on('settings', (settings) => put(api, 'settings', settings))
 const router = createAppRouter(api)
 
 trackTheme()

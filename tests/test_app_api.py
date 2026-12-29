@@ -7,6 +7,7 @@ import pytest
 from acerfancontrol.agents.api import mcp_methods
 from acerfancontrol.app_api import build_methods
 from acerfancontrol.history import History
+from acerfancontrol.nitro_choice import NitroChoice
 from acerfancontrol.web.bridge import ApiError
 from acerfancontrol.web.updates import update_methods
 
@@ -16,6 +17,10 @@ METHODS = Path(__file__).parents[1] / "frontend" / "src" / "api" / "methods.json
 class Fans:
     def view(self):
         return {"engine": None}
+
+
+def nitro(model="AN515-58"):
+    return NitroChoice({}, lambda *_: None, model)
 
 
 class Autostart:
@@ -32,7 +37,7 @@ class Autostart:
 
 
 def test_pages_and_app_know_the_same_methods():
-    methods = build_methods(None, Fans(), History(), Autostart())
+    methods = build_methods(None, Fans(), History(), Autostart(), nitro())
     methods |= update_methods(None, "", "") | mcp_methods(None, None, None)
     known = {name: list(inspect.signature(method).parameters) for name, method in methods.items()}
     assert known == json.loads(METHODS.read_text())
@@ -40,12 +45,19 @@ def test_pages_and_app_know_the_same_methods():
 
 def test_autostart_is_written_only_when_it_changes():
     autostart = Autostart()
-    methods = build_methods(None, Fans(), History(), autostart)
-    methods["save_settings"](True)
-    methods["save_settings"](True)
-    assert methods["settings"]() == {"autostart": True} and autostart.writes == 1
+    methods = build_methods(None, Fans(), History(), autostart, nitro())
+    methods["save_settings"](True, None)
+    methods["save_settings"](True, None)
+    assert methods["settings"]() == {"autostart": True, "nitroKey": True} and autostart.writes == 1
 
 
 def test_refused_autostart_is_told():
     with pytest.raises(ApiError, match="would not save"):
-        build_methods(None, Fans(), History(), Autostart(fails=True))["save_settings"](True)
+        build_methods(None, Fans(), History(), Autostart(fails=True), nitro())["save_settings"](True, None)
+
+
+def test_the_nitro_key_is_saved_and_left_out_when_unknown():
+    methods = build_methods(None, Fans(), History(), Autostart(), nitro())
+    methods["save_settings"](False, False)
+    assert methods["settings"]()["nitroKey"] is False
+    assert build_methods(None, Fans(), History(), Autostart(), nitro("Other"))["settings"]()["nitroKey"] is None
